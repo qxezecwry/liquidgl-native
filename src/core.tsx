@@ -1,4 +1,4 @@
-import React, { createContext, forwardRef, memo, useContext, useEffect,
+import React, { createContext, forwardRef, memo, useLayoutEffect, useContext, useEffect,
   useImperativeHandle, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, type ViewProps } from 'react-native';
 import { Canvas, FilterMode, ImageShader, MipmapMode, RoundedRect, Shader,
@@ -6,12 +6,17 @@ import { Canvas, FilterMode, ImageShader, MipmapMode, RoundedRect, Shader,
 import { lensShader } from './shader';
 
 type Frame = { image: SkImage; width: number; height: number };
-const Background = createContext<Frame | null | undefined>(undefined);
+type Box = { x: number; y: number; width: number; height: number };
+const Background = createContext<{
+  frame: Frame | null;
+  root: React.RefObject<View | null>;
+  sourceBox: Box;
+} | undefined>(undefined);
 const effect = Skia.RuntimeEffect.Make(lensShader);
 
 export type LiquidGLHandle = { refresh(): void };
 export interface LiquidGLSceneProps extends ViewProps {
-  background: React.ReactNode;
+  background?: React.ReactNode;
   refreshKey?: string | number;
   refreshIntervalMs?: number;
   onCaptureError?: (error: unknown) => void;
@@ -20,8 +25,9 @@ export interface LiquidGLSceneProps extends ViewProps {
 export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
   function LiquidGLScene({ background, children, refreshKey, refreshIntervalMs = 0,
     onCaptureError, ...props }, ref) {
+    const root = useRef<View>(null);
     const source = useRef<View>(null);
-    const [size, setSize] = useState({ width: 0, height: 0 });
+    const [size, setSize] = useState({ x: 0, y: 0, width: 0, height: 0 });
     const [frame, setFrame] = useState<Frame | null>(null);
     const [revision, bump] = useState(0);
     const report = useRef(onCaptureError);
@@ -40,7 +46,7 @@ export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
             return;
           }
           if (!image) throw new Error('liquidGL: empty background snapshot');
-          setFrame({ ...size, image });
+          setFrame({ width: size.width, height: size.height, image });
         } catch (error) {
           if (active) {
             setFrame(null);
@@ -60,24 +66,27 @@ export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
       };
     }, [size, revision, refreshKey, refreshIntervalMs]);
 
-    return <View {...props}>
-      <View ref={source} collapsable={false} style={StyleSheet.absoluteFill}
-        onLayout={({ nativeEvent: { layout: { width, height } } }) =>
-          setSize(s => s.width === width && s.height === height ? s : { width, height })}>
+    return <View {...props} ref={root} collapsable={false}>
+      <View ref={source} collapsable={false} style={[StyleSheet.absoluteFill,
+        { backgroundColor: StyleSheet.flatten(props.style)?.backgroundColor }]}
+        onLayout={({ nativeEvent: { layout: { x, y, width, height } } }) =>
+          setSize(s => s.x === x && s.y === y && s.width === width && s.height === height
+            ? s : { x, y, width, height })}>
         {background}
       </View>
-      <Background.Provider value={frame?.width === size.width && frame.height === size.height ? frame : null}>
+      <Background.Provider value={{ root, sourceBox: size,
+        frame: frame?.width === size.width && frame.height === size.height ? frame : null }}>
         {children}
       </Background.Provider>
     </View>;
   }
 );
 
-export interface LiquidGLProps extends Pick<ViewProps, 'children' | 'pointerEvents' | 'testID'> {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+export interface LiquidGLProps extends Pick<ViewProps, 'children' | 'pointerEvents' | 'testID' | 'style' | 'onLayout'> {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
   radius?: number;
   refraction?: number;
   bevelDepth?: number;
@@ -97,7 +106,7 @@ export interface LiquidGLProps extends Pick<ViewProps, 'children' | 'pointerEven
 const Glass = memo(function Glass({ frame, x, y, width, height, radius,
   refraction = 0.01, bevelDepth = 0.08, bevelWidth = 0.15, aberration = 0,
   frost = 0, magnify = 1, tint, tiltX = 0, tiltY = 0, specular = true
-}: LiquidGLProps & { frame: Frame; radius: number }) {
+}: LiquidGLProps & Box & { frame: Frame; radius: number }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     if (!specular) return;
@@ -125,10 +134,37 @@ const Glass = memo(function Glass({ frame, x, y, width, height, radius,
 });
 
 export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEvents = 'box-none',
-  testID, ...lens }: LiquidGLProps) {
-  const frame = useContext(Background);
+  testID, style, onLayout, x, y, width, height, ...lens }: LiquidGLProps) {
+  const scene = useContext(Background);
+  const frame = scene?.frame;
+  const content = useRef<View>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const sequence = useRef(0);
+
+  // The lens may live inside any number of flex containers. onLayout alone
+  // only reports the position relative to its immediate parent.
+  function measure() {
+    const root = scene?.root.current;
+    const node = content.current;
+    if (!root || !node) return;
+    const id = ++sequence.current;
+    const origin = scene.sourceBox;
+    node.measureLayout(root, (left, top, w, h) => {
+      if (sequence.current !== id || node !== content.current) return;
+      const next = { x: left - origin.x, y: top - origin.y, width: w, height: h };
+      setBox(old => old && old.x === next.x && old.y === next.y &&
+        old.width === w && old.height === h ? old : next);
+    }, () => {
+      if (sequence.current === id && node === content.current) setBox(null);
+    });
+  }
+  useLayoutEffect(() => {
+    measure();
+    return () => { sequence.current++; };
+  }, [scene, style, x, y, width, height]);
+
   const opacity = useRef(new Animated.Value(0)).current;
-  const ready = !!frame && !!effect;
+  const ready = !!frame && !!effect && !!box && box.width > 0 && box.height > 0;
   useEffect(() => {
     if (!ready || reveal === 'none') {
       opacity.setValue(ready ? 1 : 0);
@@ -138,16 +174,20 @@ export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEven
     fade.start();
     return () => fade.stop();
   }, [ready, reveal, opacity]);
-  if (frame === undefined) throw new Error('LiquidGL requires LiquidGLScene');
-  const { x, y, width, height } = lens;
-  if (width <= 0 || height <= 0) return null;
-  const radius = Math.max(0, Math.min(lens.radius ?? 24, width/2, height/2));
+  if (!scene) throw new Error('LiquidGL requires LiquidGLScene');
+  const styledRadius = StyleSheet.flatten(style)?.borderRadius;
+  const radius = Math.max(0, Math.min(lens.radius ?? (typeof styledRadius === 'number' ? styledRadius : 24),
+    (box?.width ?? width ?? Infinity)/2, (box?.height ?? height ?? Infinity)/2));
+  const absolute = x != null || y != null;
   return <View testID={testID} pointerEvents={pointerEvents}
-    style={{ position: 'absolute', left: x, top: y, width, height, borderRadius: radius,
-      boxShadow: shadow ? '0px 5px 16px rgba(0,0,0,0.15)' : undefined }}>
-    <View pointerEvents="box-none" style={[styles.content, { borderRadius: radius }]}>
-      {ready && frame ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
-        <Glass {...lens} radius={radius} frame={frame} />
+    onLayout={event => { measure(); onLayout?.(event); }}
+    style={[{ width, height, borderRadius: radius,
+      boxShadow: shadow ? '0px 5px 16px rgba(0,0,0,0.15)' : undefined },
+      absolute && { position: 'absolute', left: x ?? 0, top: y ?? 0 }, style]}>
+    <View ref={content} collapsable={false} onLayout={measure} pointerEvents="box-none"
+      style={[styles.content, { borderRadius: radius }]}>
+      {ready && frame && box ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
+        <Glass {...lens} {...box} radius={radius} frame={frame} />
       </Animated.View> : <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fallback]} />}
       {children}
     </View>
@@ -155,7 +195,7 @@ export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEven
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  content: { flexGrow: 1, flexShrink: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   fallback: { backgroundColor: 'rgba(255,255,255,0.22)' },
 });
 

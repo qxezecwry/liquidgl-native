@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View,
   type ColorValue, type PressableProps, type StyleProp, type TextInputProps,
   type TextStyle, type ViewStyle } from 'react-native';
@@ -69,9 +69,11 @@ export type LiquidSwitchProps = Omit<Interactive, 'width'> & {
 };
 export function LiquidSwitch({ width = 72, height = 44, radius = height/2, value,
   onValueChange, disabled = false, accessibilityLabel, activeColor = accent, ...lens }: LiquidSwitchProps) {
-  const diameter = Math.max(0, Math.min(height, width) - 10);
+  const [shortSide, setShortSide] = useState(Math.min(height, width));
+  const diameter = Math.max(0, shortSide - 10);
   return <LiquidGL {...lens} width={width} height={height} radius={radius}>
-    <Pressable accessibilityRole="switch" accessibilityLabel={accessibilityLabel}
+    <Pressable onLayout={({ nativeEvent: { layout } }) => setShortSide(Math.min(layout.height, layout.width))}
+      accessibilityRole="switch" accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value, disabled }} disabled={disabled}
       onPress={() => onValueChange(!value)}
       style={({ pressed }) => [s.fill, s.track, { padding: 5, justifyContent: 'center' },
@@ -113,13 +115,14 @@ export type LiquidSliderProps = Interactive & {
 export function LiquidSlider({ value, minimumValue: min = 0, maximumValue: max = 1,
   step = 0, activeColor = accent, onValueChange, onSlidingComplete, disabled = false,
   accessibilityLabel, height = 48, width, radius = height/2, ...lens }: LiquidSliderProps) {
+  const [track, setTrack] = useState({ width: width ?? 0, height });
   const range = max - min;
-  const thumb = Math.max(0, Math.min(26, height - 8, width - 8));
-  const pad = Math.min(thumb/2 + 8, width/2);
-  const span = width - 2*pad;
+  const thumb = Math.max(0, Math.min(26, track.height - 8, track.width - 8));
+  const pad = Math.min(thumb/2 + 8, track.width/2);
+  const span = track.width - 2*pad;
   const locked = disabled || range <= 0 || span <= 0;
   const current = range > 0 ? clamp(value, min, max) : min;
-  const offset = locked && range <= 0 ? 0 : (current-min) / range * span;
+  const offset = range <= 0 ? 0 : (current-min) / range * span;
   function change(raw: number, complete = false) {
     if (locked) return;
     let next = clamp(raw, min, max);
@@ -135,7 +138,8 @@ export function LiquidSlider({ value, minimumValue: min = 0, maximumValue: max =
     change(t === 1 ? max : min + t*range, complete);
   }
   return <LiquidGL {...lens} width={width} height={height} radius={radius}>
-    <View accessible accessibilityRole="adjustable" accessibilityLabel={accessibilityLabel}
+    <View onLayout={({ nativeEvent: { layout } }) => setTrack({ width: layout.width, height: layout.height })}
+      accessible accessibilityRole="adjustable" accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: locked }}
       accessibilityValue={{ min, max: Math.max(min,max), now: current }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
