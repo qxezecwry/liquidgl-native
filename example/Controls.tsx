@@ -45,7 +45,7 @@ export default function Controls() {
             {title || 'Ночной эфир'}
           </Text>
         </LiquidCard>
-        <LiquidButton properties={{ ...glass, animation: { preset: 'liquid', duration: 450, delay: 120 } }} x={12} y={206} width={208}
+        <LiquidButton properties={{ ...glass, animation: { preset: 'liquid', duration: 320, delay: 0 } }} x={12} y={206} width={208}
           title={playing ? 'Пауза' : 'Играть'} onPress={() => play(v => !v)} />
         <LiquidSwitch properties={glass} x={236} y={210} value={enabled} onValueChange={toggle}
           accessibilityLabel="Включить звук" />

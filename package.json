@@ -1,6 +1,6 @@
 {
   "name": "liquidgl-native",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "license": "MIT",
   "main": "src/index.tsx",
   "react-native": "src/index.tsx",

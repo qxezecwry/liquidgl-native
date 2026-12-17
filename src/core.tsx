@@ -1,4 +1,4 @@
-import { useEntrance, type LiquidAnimation } from './animation';
+import { usePressMotion, type LiquidAnimation } from './animation';
 import React, { createContext, forwardRef, memo, useLayoutEffect, useContext, useEffect,
   useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Animated, Image, ImageBackground, StyleSheet, View, type ImageProps, type ViewProps } from 'react-native';
@@ -160,9 +160,17 @@ const Glass = memo(function Glass({ frame, x, y, width, height, radius,
   </Canvas>;
 });
 
-export function LiquidGL({ children, animation, shadow = true, reveal = 'fade', pointerEvents = 'box-none',
-  testID, style, onLayout, x, y, width, height, ...lens }: LiquidGLProps) {
-  const entrance = useEntrance(animation);
+export function LiquidGL(props: LiquidGLProps) {
+  return <ControlSurface {...props} />;
+}
+
+// Interactive controls supply their own press event. Plain surfaces use touch start.
+type SurfaceProps = Omit<LiquidGLProps, 'children'> & {
+  children?: React.ReactNode | ((play: () => void) => React.ReactNode);
+};
+export function ControlSurface({ children, animation, shadow = true, reveal = 'fade', pointerEvents = 'box-none',
+  testID, style, onLayout, x, y, width, height, ...lens }: SurfaceProps) {
+  const { play, style: motion } = usePressMotion(animation);
   const scene = useContext(Background);
   const register = scene?.register;
   useLayoutEffect(() => register?.(), [register]);
@@ -215,19 +223,20 @@ export function LiquidGL({ children, animation, shadow = true, reveal = 'fade', 
     (box?.width ?? width ?? Infinity)/2, (box?.height ?? height ?? Infinity)/2));
   const absolute = x != null || y != null;
   return <View testID={testID} pointerEvents={pointerEvents}
+    onTouchStart={motion && typeof children !== 'function' ? play : undefined}
     onLayout={event => { measure(); onLayout?.(event); }}
     style={[{ width, height, borderRadius: radius,
-      boxShadow: shadow && !entrance ? '0px 5px 16px rgba(0,0,0,0.15)' : undefined },
+      boxShadow: shadow && !motion ? '0px 5px 16px rgba(0,0,0,0.15)' : undefined },
       absolute && { position: 'absolute', left: x ?? 0, top: y ?? 0 }, style, scene?.masked && { opacity: 0 }]}>
     <View ref={content} collapsable={false} onLayout={measure} pointerEvents="box-none"
       style={styles.flex}>
-      <Animated.View pointerEvents="box-none" style={[styles.flex, entrance,
-        entrance && shadow && { borderRadius: radius, boxShadow: '0px 5px 16px rgba(0,0,0,0.15)' }]}>
+      <Animated.View pointerEvents="box-none" style={[styles.flex, motion,
+        motion && shadow && { borderRadius: radius, boxShadow: '0px 5px 16px rgba(0,0,0,0.15)' }]}>
         <View pointerEvents="box-none" style={[styles.content, { borderRadius: radius }]}>
           {ready && frame && box ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
             <Glass {...lens} {...box} radius={radius} frame={frame} />
           </Animated.View> : <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fallback]} />}
-          {children}
+          {typeof children === 'function' ? children(play) : children}
         </View>
       </Animated.View>
     </View>
