@@ -1,4 +1,4 @@
-import { usePressMotion, type LiquidAnimation } from './animation';
+import { easingFor, type LiquidEasing, usePressMotion, type LiquidAnimation } from './animation';
 import React, { useCallback, createContext, forwardRef, memo, useLayoutEffect, useContext, useEffect,
   useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Animated, Image, ImageBackground, Platform, StyleSheet, View, type ImageProps, type ViewProps } from 'react-native';
@@ -150,21 +150,22 @@ export interface LiquidGLProps extends Pick<ViewProps, 'children' | 'pointerEven
   tiltY?: number;
   shadow?: boolean;
   specular?: boolean;
+  specularSpeed?: number;
   animation?: LiquidAnimation;
-  reveal?: 'fade' | 'none';
+  reveal?: 'fade' | 'none' | { duration?: number; delay?: number; easing?: LiquidEasing };
 }
 
 const Glass = memo(function Glass({ frame, x, y, width, height, radius,
   refraction = 0.01, bevelDepth = 0.08, bevelWidth = 0.15, aberration = 0,
-  frost = 0, magnify = 1, tint, tiltX = 0, tiltY = 0, specular = true
+  frost = 0, magnify = 1, tint, tiltX = 0, tiltY = 0, specular = true, specularSpeed = 1
 }: LiquidGLProps & Box & { frame: Frame; radius: number }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
-    if (!specular) return;
+    if (!specular || specularSpeed <= 0) return;
     const start = Date.now();
     const timer = setInterval(() => setSeconds((Date.now() - start) / 1000), 42);
     return () => clearInterval(timer);
-  }, [specular]);
+  }, [specular, specularSpeed]);
   if (!effect) return null;
   const { image, width: w, height: h } = frame;
   const slope = (deg: number) => 0.05 * Math.tan(Math.max(-85, Math.min(85, deg)) * Math.PI / 180);
@@ -175,7 +176,7 @@ const Glass = memo(function Glass({ frame, x, y, width, height, radius,
         texel: [w/image.width(), h/image.height()], tilt: [slope(tiltY), -slope(tiltX)],
         radius, refraction, depth: bevelDepth, widthRatio: bevelWidth,
         aberration, frost, magnify: Math.max(0.01,magnify),
-        tint: tint ? [...tint] : [1,1,1,0], time: specular ? seconds : -1,
+        tint: tint ? [...tint] : [1,1,1,0], time: specular ? seconds * Math.max(0, specularSpeed) : -1,
       }}>
         <ImageShader image={image} rect={Skia.XYWHRect(0,0,w,h)} fit="fill"
           tx="clamp" ty="clamp" sampling={{ filter: FilterMode.Linear, mipmap: MipmapMode.None }} />
@@ -225,17 +226,19 @@ export function ControlSurface({ children, animation, shadow = true, reveal = 'f
     return () => { sequence.current++; };
   }, [scene, style, x, y, width, height]);
 
+  const { duration = 250, delay = 0, easing } = typeof reveal === 'object' ? reveal : {};
   const opacity = useRef(new Animated.Value(0)).current;
   const ready = !!frame && !!effect && !!box && box.width > 0 && box.height > 0;
   useEffect(() => {
-    if (!ready || reveal === 'none') {
+    if (!ready || reveal === 'none' || duration <= 0) {
       opacity.setValue(ready ? 1 : 0);
       return;
     }
-    const fade = Animated.timing(opacity, { toValue: 1, duration: 250, useNativeDriver: true });
+    const fade = Animated.timing(opacity, { toValue: 1, duration, delay: Math.max(0, delay),
+      ...(easing && { easing: easingFor(easing) }), useNativeDriver: true });
     fade.start();
     return () => fade.stop();
-  }, [ready, reveal, opacity]);
+  }, [ready, reveal === 'none', duration, delay, easing, opacity]);
   const connected = !!scene;
   useEffect(() => {
     if (!connected && typeof __DEV__ !== 'undefined' && __DEV__) {

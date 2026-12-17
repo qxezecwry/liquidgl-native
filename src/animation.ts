@@ -1,19 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing } from 'react-native';
 
-export type LiquidAnimationPreset = 'none' | 'fade' | 'slideUp' | 'slideDown' | 'zoom' | 'pop' | 'liquid';
+export type LiquidEasing = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut';
+export function easingFor(value: LiquidEasing) {
+  switch (value) {
+    case 'easeIn': return Easing.in(Easing.quad);
+    case 'easeOut': return Easing.out(Easing.cubic);
+    case 'easeInOut': return Easing.inOut(Easing.quad);
+    default: return Easing.linear;
+  }
+}
+
+export type LiquidAnimationPreset = 'none' | 'subtle' | 'fade' | 'slideUp' | 'slideDown' | 'zoom' | 'pop' | 'liquid';
 export type LiquidAnimation = LiquidAnimationPreset | {
   preset: LiquidAnimationPreset;
   /** Milliseconds, excluding delay. */
   duration?: number;
   delay?: number;
+  easing?: LiquidEasing;
+  intensity?: number;
 };
 
 export function usePressMotion(animation: LiquidAnimation = 'none') {
-  const { preset, duration = 360, delay = 0 } =
+  const { preset, duration = preset === 'subtle' ? 160 : 360, delay = 0, easing = 'linear', intensity = 1 } =
     typeof animation === 'string' ? { preset: animation } : animation;
   const [progress] = useState(() => new Animated.Value(0));
-  const enabled = preset !== 'none' && duration > 0;
+  const enabled = preset !== 'none' && duration > 0 && intensity > 0;
   const allowed = useRef(false);
   const running = useRef<Animated.CompositeAnimation | null>(null);
 
@@ -46,7 +58,7 @@ export function usePressMotion(animation: LiquidAnimation = 'none') {
     running.current?.stop();
     running.current = null;
     progress.setValue(0);
-  }, [preset, duration, delay, progress]);
+  }, [preset, duration, delay, easing, intensity, progress]);
 
   function play() {
     if (!enabled || !allowed.current) return;
@@ -54,17 +66,19 @@ export function usePressMotion(animation: LiquidAnimation = 'none') {
     progress.setValue(0);
     running.current = Animated.timing(progress, {
       toValue: 1, duration, delay: Math.max(0, delay),
-      easing: Easing.linear, useNativeDriver: true, isInteraction: false,
+      easing: easingFor(easing), useNativeDriver: true, isInteraction: false,
     });
     running.current.start();
   }
 
   // Both ends are neutral so a press never hides or displaces the control permanently.
   const curve = (...outputRange: number[]) =>
-    progress.interpolate({ inputRange: [0, 0.28, 0.6, 0.82, 1], outputRange });
+    progress.interpolate({ inputRange: [0, 0.28, 0.6, 0.82, 1],
+      outputRange: outputRange.map(v => outputRange[0] + (v - outputRange[0]) * Math.min(1, intensity)) });
   function pressStyle() {
     if (!enabled) return undefined;
     switch (preset) {
+      case 'subtle': return { transform: [{ scale: curve(1, 0.98, 0.99, 0.997, 1) }] };
       case 'fade': return { opacity: curve(1, 0.55, 0.82, 0.96, 1) };
       case 'slideUp':
       case 'slideDown': {

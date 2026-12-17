@@ -1,6 +1,7 @@
 import React, { Children, forwardRef, isValidElement } from 'react';
 import { LiquidGL, LiquidGLScene as Scene, type LiquidGLHandle, type LiquidGLSceneProps } from './core';
 import { AppScene } from './app';
+import * as popups from './popups';
 import * as controls from './controls';
 
 /** Marks the foreground boundary when controls are hidden behind a custom component. */
@@ -8,7 +9,7 @@ export function LiquidOverlay({ children }: React.PropsWithChildren) {
   return <>{children}</>;
 }
 
-const lenses = new Set<unknown>([LiquidGL, LiquidOverlay, ...Object.values(controls)]);
+const lenses = new Set<unknown>([LiquidGL, LiquidOverlay, ...Object.values(controls), ...Object.values(popups)]);
 
 function containsGlass(node: React.ReactNode): boolean {
   if (!isValidElement<{ children?: React.ReactNode }>(node)) return false;

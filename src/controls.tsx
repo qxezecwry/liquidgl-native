@@ -18,10 +18,9 @@ const accent = '#51E2B1';
 // Layout stays on the lens. Native events and testID belong to the control inside it.
 function splitProps<T extends LiquidControlProps>({ properties, x, y, width, height, style,
   pointerEvents, onLayout, radius, refraction, bevelDepth, bevelWidth, aberration, frost,
-  magnify, tint, tiltX, tiltY, shadow, specular, animation, reveal, ...native }: T) {
+  magnify, tint, tiltX, tiltY, shadow, specular, specularSpeed, animation, reveal, ...native }: T) {
   const lens = { x, y, width, height, style, pointerEvents, onLayout, radius, refraction,
-    bevelDepth, bevelWidth, aberration, frost, magnify, tint, tiltX, tiltY, shadow, specular,
-    animation, reveal, ...properties };
+    bevelDepth, bevelWidth, aberration, frost, magnify, tint, tiltX, tiltY, shadow, specular, specularSpeed, animation, reveal, ...properties };
   return { lens, native };
 }
 
