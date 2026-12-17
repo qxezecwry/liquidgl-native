@@ -7,7 +7,9 @@ import { lensShader } from './shader';
 
 type Frame = { image: SkImage; width: number; height: number };
 type Box = { x: number; y: number; width: number; height: number };
-const Background = createContext<{
+export const Background = createContext<{
+  masked?: boolean;
+  register?: () => () => void;
   frame: Frame | null;
   root: React.RefObject<View | null>;
   sourceBox: Box;
@@ -16,6 +18,8 @@ const effect = Skia.RuntimeEffect.Make(lensShader);
 
 export type LiquidGLHandle = { refresh(): void };
 export interface LiquidGLSceneProps extends ViewProps {
+  /** A single app child uses app mode automatically. Explicit background always wins. */
+  mode?: 'app' | 'layers';
   background?: React.ReactNode;
   refreshKey?: string | number;
   refreshIntervalMs?: number;
@@ -136,6 +140,8 @@ const Glass = memo(function Glass({ frame, x, y, width, height, radius,
 export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEvents = 'box-none',
   testID, style, onLayout, x, y, width, height, ...lens }: LiquidGLProps) {
   const scene = useContext(Background);
+  const register = scene?.register;
+  useLayoutEffect(() => register?.(), [register]);
   const frame = scene?.frame;
   const content = useRef<View>(null);
   const [box, setBox] = useState<Box | null>(null);
@@ -183,7 +189,7 @@ export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEven
     onLayout={event => { measure(); onLayout?.(event); }}
     style={[{ width, height, borderRadius: radius,
       boxShadow: shadow ? '0px 5px 16px rgba(0,0,0,0.15)' : undefined },
-      absolute && { position: 'absolute', left: x ?? 0, top: y ?? 0 }, style]}>
+      absolute && { position: 'absolute', left: x ?? 0, top: y ?? 0 }, style, scene.masked && { opacity: 0 }]}>
     <View ref={content} collapsable={false} onLayout={measure} pointerEvents="box-none"
       style={[styles.content, { borderRadius: radius }]}>
       {ready && frame && box ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>

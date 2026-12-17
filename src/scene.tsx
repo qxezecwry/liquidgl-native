@@ -1,5 +1,6 @@
 import React, { Children, forwardRef, isValidElement } from 'react';
 import { LiquidGL, LiquidGLScene as Scene, type LiquidGLHandle, type LiquidGLSceneProps } from './core';
+import { AppScene } from './app';
 import * as controls from './controls';
 
 /** Marks the foreground boundary when controls are hidden behind a custom component. */
@@ -19,9 +20,12 @@ function containsGlass(node: React.ReactNode): boolean {
 }
 
 export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
-  function AutoScene({ background, children, ...props }, ref) {
+  function AutoScene({ mode, background, children, ...props }, ref) {
     if (background !== undefined) {
       return <Scene {...props} ref={ref} background={background}>{children}</Scene>;
+    }
+    if (mode === 'app' || (!mode && Children.count(children) === 1)) {
+      return <AppScene {...props} ref={ref}>{children}</AppScene>;
     }
     // Never capture the overlay itself. Keep both layers mounted while refreshing.
     const nodes = Children.toArray(children);
