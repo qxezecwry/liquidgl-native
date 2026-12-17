@@ -18,7 +18,7 @@ const effect = Skia.RuntimeEffect.Make(lensShader);
 
 export type LiquidGLHandle = { refresh(): void };
 export interface LiquidGLSceneProps extends ViewProps {
-  /** A single app child uses app mode automatically. Explicit background always wins. */
+  /** App mode is the default even with multiple children. Explicit background always wins. */
   mode?: 'app' | 'layers';
   background?: React.ReactNode;
   refreshKey?: string | number;
@@ -180,7 +180,12 @@ export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEven
     fade.start();
     return () => fade.stop();
   }, [ready, reveal, opacity]);
-  if (!scene) throw new Error('LiquidGL requires LiquidGLScene');
+  const connected = !!scene;
+  useEffect(() => {
+    if (!connected && typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.warn('liquidGL: no scene context. Rendering without refraction. Wrap the screen in LiquidGLScene and keep controls outside background.');
+    }
+  }, [connected]);
   const styledRadius = StyleSheet.flatten(style)?.borderRadius;
   const radius = Math.max(0, Math.min(lens.radius ?? (typeof styledRadius === 'number' ? styledRadius : 24),
     (box?.width ?? width ?? Infinity)/2, (box?.height ?? height ?? Infinity)/2));
@@ -189,7 +194,7 @@ export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEven
     onLayout={event => { measure(); onLayout?.(event); }}
     style={[{ width, height, borderRadius: radius,
       boxShadow: shadow ? '0px 5px 16px rgba(0,0,0,0.15)' : undefined },
-      absolute && { position: 'absolute', left: x ?? 0, top: y ?? 0 }, style, scene.masked && { opacity: 0 }]}>
+      absolute && { position: 'absolute', left: x ?? 0, top: y ?? 0 }, style, scene?.masked && { opacity: 0 }]}>
     <View ref={content} collapsable={false} onLayout={measure} pointerEvents="box-none"
       style={[styles.content, { borderRadius: radius }]}>
       {ready && frame && box ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>

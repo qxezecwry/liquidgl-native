@@ -2,7 +2,7 @@
 
 Стеклянные кнопки, панели и линзы для React Native на iOS и Android. Модуль переносит оптику [liquidGL от NaughtyDuk](https://github.com/naughtyduk/liquidGL/tree/88f681ab7035fd55b04f63edff1841e32c4199e9) в шейдер SkSL. Внутри линзы можно размещать обычные компоненты React Native, включая текст и кнопки.
 
-**Документация для [v0.4.0](https://github.com/qxezecwry/liquidgl-native/tree/v0.4.0)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
+**Документация для [v0.5.0](https://github.com/qxezecwry/liquidgl-native/tree/v0.5.0)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
 
 [Одна сцена на приложение](#одна-сцена-на-приложение) · [Без background и координат](#сцена-без-background-и-координат) · [Готовые компоненты](#готовые-компоненты) · [Размещение сцены](#куда-поставить-сцену) · [Установка](#установка) · [Первый экран](#первый-экран) · [Координаты](#координаты) · [API](#api) · [Обновление фона](#обновление-фона) · [Примеры](#примеры) · [Производительность](#производительность) · [Диагностика](#диагностика) · [Ограничения](#ограничения)
 
@@ -24,7 +24,7 @@
 
 ```sh
 npx expo install @shopify/react-native-skia
-npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.4.0.tar.gz
+npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.5.0.tar.gz
 npx expo start
 ```
 
@@ -35,7 +35,7 @@ npx expo start
 Из корня приложения с React Native 0.83.1 и React 19.2.0 выполните
 
 ```sh
-npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.4.0.tar.gz
+npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.5.0.tar.gz
 ```
 
 - **iOS**. На macOS выполните `cd ios`, затем `pod install` (с Bundler — `bundle exec pod install`). Вернитесь в корень проекта и запустите `npx react-native run-ios`.
@@ -46,14 +46,14 @@ npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liqui
 При совместимых зависимостях достаточно одной команды. Для установки через Git используйте
 
 ```sh
-npm install "github:qxezecwry/liquidgl-native#v0.4.0"
+npm install "github:qxezecwry/liquidgl-native#v0.5.0"
 ```
 
 Без Git используйте HTTPS-архив из инструкции для Expo. Для установки текущей ветки вместо тега можно указать `github:qxezecwry/liquidgl-native#main`. Сохраните lock-файл приложения. Чтобы перейти на другую версию, замените тег в команде установки и повторите её. Для удаления модуля выполните `npm uninstall liquidgl-native`.
 
 ## Одна сцена на приложение
 
-В версии 0.4.0 оберните корневой компонент приложения в `LiquidGLScene`. Если внутри один дочерний компонент и `background` не задан, сцена автоматически включает режим `app`. Внутри можно использовать обычную разметку и стеклянные компоненты на любой глубине. `LiquidOverlay` и координаты не нужны.
+В версии 0.5.0 оберните корневой компонент приложения в `LiquidGLScene`. По умолчанию сцена использует `app` независимо от числа детей. Условные элементы, уведомления и соседи навигатора не переключают режим. Внутри можно использовать обычную разметку и стеклянные компоненты на любой глубине. `LiquidOverlay` и координаты не нужны.
 
 ```tsx
 import React, { useState } from 'react';
@@ -94,7 +94,7 @@ function SoundControls() {
 
 [Полный пример Root.tsx](example/Root.tsx) · [Реализация AppScene](src/app.tsx)
 
-**Навигация.** Оберните `NavigationContainer` или корневой `Stack` в файле `app/_layout.tsx` Expo Router. Если у сцены несколько прямых детей, задайте `mode="app"`. Для пересъёмки после перехода на уже смонтированный экран вызывайте `ref.current?.refresh()` по завершении перехода. То же относится к загрузке фото и остановке прокрутки. Нативный `Modal` и порталы вне захватываемого View требуют собственной сцены внутри модального окна или портала.
+**Навигация.** Оберните `NavigationContainer` или корневой `Stack` в файле `app/_layout.tsx` Expo Router. Для явной фиксации режима задайте `mode="app"`. Для пересъёмки после перехода на уже смонтированный экран вызывайте `ref.current?.refresh()` по завершении перехода. То же относится к загрузке фото и остановке прокрутки. Нативный `Modal` и порталы вне захватываемого View требуют собственной сцены внутри модального окна или портала.
 
 **Как работает снимок.** Линзы регистрируются в ближайшей сцене. При появлении линзы, изменении размера сцены или возвращении приложения на передний план модуль снимает дерево с временно прозрачными линзами и их содержимым. Положение элементов сохраняется. На повторных захватах поверх интерфейса кратковременно показывается копия предыдущего кадра. Это два снимка видимой области приложения, они остаются в памяти процесса, модуль не записывает их на диск и не отправляет по сети. Для экранов с чувствительными данными предпочтительнее ограничить область снимка явным `background`. При потере активности сцена освобождает ссылки на кадры.
 
@@ -102,7 +102,7 @@ function SoundControls() {
 
 ## Сцена без background и координат
 
-Когда у сцены несколько прямых детей или задан `mode="layers"`, действует правило разделения по порядку JSX. Поместите `LiquidGLScene` в корень экрана или в ограниченную по размеру область. Сначала перечислите фоновые компоненты, затем стеклянные элементы. [Готовый экран Flex.tsx](example/Flex.tsx) работает без внешних изображений.
+При обновлении с 0.4.0 добавьте `mode="layers"` на экранах, где нужен прежний автоматический разбор по порядку JSX. Явный `background` и прямой дочерний `LiquidOverlay` сохраняют разделение без дополнительных настроек. Поместите `LiquidGLScene` в корень экрана или в ограниченную по размеру область. Сначала перечислите фоновые компоненты, затем стеклянные элементы. [Готовый экран Flex.tsx](example/Flex.tsx) работает без внешних изображений.
 
 ```tsx
 import React, { useState } from 'react';
@@ -113,7 +113,7 @@ export default function FlexScreen() {
   const [level, setLevel] = useState(0.5);
   const [sound, setSound] = useState(true);
   return (
-    <LiquidGLScene style={{ flex: 1, justifyContent: 'flex-end' }}>
+    <LiquidGLScene mode="layers" style={{ flex: 1, justifyContent: 'flex-end' }}>
       <View style={{ flex: 1, backgroundColor: '#19284c', justifyContent: 'center' }}>
         <Text style={{ color: 'white', fontSize: 32, padding: 24 }}>Ночной эфир</Text>
       </View>
@@ -154,7 +154,7 @@ function Toolbar() {
 
 export function ScreenWithToolbar() {
   return (
-    <LiquidGLScene style={{ flex: 1, justifyContent: 'flex-end' }}>
+    <LiquidGLScene mode="layers" style={{ flex: 1, justifyContent: 'flex-end' }}>
       <View style={{ flex: 1, backgroundColor: '#245' }} />
       <Text style={{ backgroundColor: '#637', color: 'white', padding: 36 }}>Контент</Text>
       <LiquidOverlay><Toolbar /></LiquidOverlay>
@@ -175,7 +175,7 @@ export function ScreenWithToolbar() {
 
 [Демо всех десяти элементов](example/Controls.tsx) · [Код компонентов](src/controls.tsx) · [Код сцены](src/core.tsx)
 
-Скопируйте `example/Controls.tsx` в экран приложения. Демо управляет локальным состоянием интерфейса, без аудиоплеера и внешних изображений. Для текущих проектов с совместимой Skia обновите зависимость командой `npm install "github:qxezecwry/liquidgl-native#v0.4.0"`.
+Скопируйте `example/Controls.tsx` в экран приложения. Демо управляет локальным состоянием интерфейса, без аудиоплеера и внешних изображений. Для текущих проектов с совместимой Skia обновите зависимость командой `npm install "github:qxezecwry/liquidgl-native#v0.5.0"`.
 
 ### Куда поставить сцену
 
@@ -341,7 +341,7 @@ import type { LiquidGLHandle, LiquidGLSceneProps, LiquidGLProps } from 'liquidgl
 
 | Свойство | Тип | Поведение |
 |---|---|---|
-| `mode` | `app` или `layers` | При одном ребёнке автоматически `app`, при нескольких `layers`. Явный `background` всегда включает `layers` |
+| `mode` | `app` или `layers` | По умолчанию `app`. Прямой дочерний `LiquidOverlay` без указания режима выбирает `layers`. Явный `background` всегда включает `layers` |
 | `background` | `React.ReactNode` | Необязательный явный источник снимка. Предпочтителен непрозрачный фон с деталями |
 | `children` | `React.ReactNode` | Дерево приложения или элементы поверх фона |
 | `refreshKey` | `string` или `number` | При смене значения запрашивает снимок. По умолчанию отсутствует |
@@ -351,7 +351,7 @@ import type { LiquidGLHandle, LiquidGLSceneProps, LiquidGLProps } from 'liquidgl
 
 ### LiquidGL
 
-Принимает `LiquidGLProps`. Вне `LiquidGLScene` компонент выбрасывает ошибку. Вложенная сцена задаёт собственный фон. Поддерживаются `style` и `onLayout`. Для разметки содержимого используйте дочерний `View`, для нажатий — `Pressable`.
+Принимает `LiquidGLProps`. Вне `LiquidGLScene` доступна полупрозрачная подложка без преломления. В режиме разработки выводится предупреждение. Вложенная сцена задаёт собственный фон. Поддерживаются `style` и `onLayout`. Для разметки содержимого используйте дочерний `View`, для нажатий — `Pressable`.
 
 | Свойство | Тип | По умолчанию | Назначение |
 |---|---|---|---|
@@ -484,7 +484,7 @@ export const presets = {
 | `content` | Дочерние компоненты линзы |
 | `engine`, `resolution` | Рендер через Skia, переключателей движка и разрешения нет |
 | `tilt`, `draggable` | Приложение обрабатывает жесты и передаёт `tiltX`, `tiltY`, `x`, `y` |
-| `interaction` и деформация поверхности | В версии 0.4.0 отсутствуют |
+| `interaction` и деформация поверхности | В версии 0.5.0 отсутствуют |
 
 ## Производительность
 
@@ -500,7 +500,7 @@ export const presets = {
 
 | Симптом | Что проверить |
 |---|---|
-| `LiquidGL requires LiquidGLScene` | Разместите линзу в дереве дочерних элементов сцены, вне её свойства `background` |
+| `LiquidGL requires LiquidGLScene` | В 0.4.0 укажите `mode="app"` или обновите пакет. Держите линзу внутри сцены, вне её свойства `background`. При потере контекста проверьте дубликаты через `npm ls liquidgl-native` |
 | Видна только полупрозрачная подложка | Проверьте размеры сцены, добавьте `onCaptureError`, замените фон на двухцветный `View` из первого примера |
 | Снимок пуст или возникла ошибка | При ошибке в `app` сохраняется последний удачный кадр, в `layers` снимок сбрасывается, дети остаются видимыми. После готовности фона вызовите `refresh()` |
 | Нет ошибки, но стекло не появилось | Если создание эффекта вернуло `null`, видна та же подложка. `onCaptureError` сообщает только об ошибках снимка. Проверьте логи Skia |

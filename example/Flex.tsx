@@ -6,7 +6,7 @@ export default function FlexScreen() {
   const [level, setLevel] = useState(0.5);
   const [sound, setSound] = useState(true);
   return (
-    <LiquidGLScene style={{ flex: 1, justifyContent: 'flex-end' }}>
+    <LiquidGLScene mode="layers" style={{ flex: 1, justifyContent: 'flex-end' }}>
       <View style={{ flex: 1, backgroundColor: '#19284c', justifyContent: 'center' }}>
         <Text style={{ color: 'white', fontSize: 32, padding: 24 }}>Ночной эфир</Text>
       </View>

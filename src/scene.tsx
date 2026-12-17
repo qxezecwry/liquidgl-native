@@ -24,7 +24,12 @@ export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
     if (background !== undefined) {
       return <Scene {...props} ref={ref} background={background}>{children}</Scene>;
     }
-    if (mode === 'app' || (!mode && Children.count(children) === 1)) {
+    // Sibling count changes with conditional UI. Never move a navigator into
+    // the capture-only subtree unless the caller opted into separate layers.
+    const explicitOverlay = !mode && Children.toArray(children).some(
+      node => isValidElement(node) && node.type === LiquidOverlay
+    );
+    if (mode !== 'layers' && !explicitOverlay) {
       return <AppScene {...props} ref={ref}>{children}</AppScene>;
     }
     // Never capture the overlay itself. Keep both layers mounted while refreshing.
