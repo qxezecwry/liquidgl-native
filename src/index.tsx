@@ -113,7 +113,7 @@ const Glass = memo(function Glass({ frame, x, y, width, height, radius,
       <Shader source={effect} uniforms={{
         origin: [x,y], size: [width,height], bounds: [w,h],
         texel: [w/image.width(), h/image.height()], tilt: [slope(tiltY), -slope(tiltX)],
-        refraction, depth: bevelDepth, widthRatio: bevelWidth,
+        radius, refraction, depth: bevelDepth, widthRatio: bevelWidth,
         aberration, frost, magnify: Math.max(0.01,magnify),
         tint: tint ? [...tint] : [1,1,1,0], time: specular ? seconds : -1,
       }}>

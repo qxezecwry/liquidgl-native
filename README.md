@@ -2,7 +2,7 @@
 
 Стеклянные кнопки, панели и линзы для React Native на iOS и Android. Модуль переносит оптику [liquidGL от NaughtyDuk](https://github.com/naughtyduk/liquidGL/tree/88f681ab7035fd55b04f63edff1841e32c4199e9) в шейдер SkSL. Внутри линзы можно размещать обычные компоненты React Native, включая текст и кнопки.
 
-**Документация для [v0.1.0](https://github.com/qxezecwry/liquidgl-native/tree/v0.1.0)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
+**Документация для [v0.1.1](https://github.com/qxezecwry/liquidgl-native/tree/v0.1.1)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
 
 [Установка](#установка) · [Первый экран](#первый-экран) · [Координаты](#координаты) · [API](#api) · [Обновление фона](#обновление-фона) · [Примеры](#примеры) · [Производительность](#производительность) · [Диагностика](#диагностика) · [Ограничения](#ограничения)
 
@@ -24,7 +24,7 @@
 
 ```sh
 npx expo install @shopify/react-native-skia
-npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.1.0.tar.gz
+npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.1.1.tar.gz
 npx expo start
 ```
 
@@ -35,7 +35,7 @@ npx expo start
 Из корня приложения с React Native 0.83.1 и React 19.2.0 выполните
 
 ```sh
-npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.1.0.tar.gz
+npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.1.1.tar.gz
 ```
 
 - **iOS**. На macOS выполните `cd ios`, затем `pod install` (с Bundler — `bundle exec pod install`). Вернитесь в корень проекта и запустите `npx react-native run-ios`.
@@ -46,7 +46,7 @@ npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liqui
 При совместимых зависимостях достаточно одной команды. Для установки через Git используйте
 
 ```sh
-npm install "github:qxezecwry/liquidgl-native#v0.1.0"
+npm install "github:qxezecwry/liquidgl-native#v0.1.1"
 ```
 
 Без Git используйте HTTPS-архив из инструкции для Expo. Для установки текущей ветки вместо тега можно указать `github:qxezecwry/liquidgl-native#main`. Сохраните lock-файл приложения. Чтобы перейти на другую версию, замените тег в команде установки и повторите её. Для удаления модуля выполните `npm uninstall liquidgl-native`.
@@ -254,7 +254,7 @@ export const presets = {
 | `content` | Дочерние компоненты линзы |
 | `engine`, `resolution` | Рендер через Skia, переключателей движка и разрешения нет |
 | `tilt`, `draggable` | Приложение обрабатывает жесты и передаёт `tiltX`, `tiltY`, `x`, `y` |
-| `interaction` и деформация поверхности | В версии 0.1.0 отсутствуют |
+| `interaction` и деформация поверхности | В версии 0.1.1 отсутствуют |
 
 ## Производительность
 
@@ -265,6 +265,8 @@ export const presets = {
 - Проверьте читаемость текста на светлом и тёмном фоне. У интерактивного элемента задайте роль и доступное имя. У декоративного слоя отключите касания.
 
 ## Диагностика
+
+В v0.1.1 исправлена ошибка Skia о пропущенном параметре `radius`. Если установлена v0.1.0, обновите модуль по команде из раздела «Установка» и полностью перезапустите приложение.
 
 | Симптом | Что проверить |
 |---|---|
