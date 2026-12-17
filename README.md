@@ -2,7 +2,7 @@
 
 Стеклянные кнопки, панели и линзы для React Native на iOS и Android. Модуль переносит оптику [liquidGL от NaughtyDuk](https://github.com/naughtyduk/liquidGL/tree/88f681ab7035fd55b04f63edff1841e32c4199e9) в шейдер SkSL. Внутри линзы можно размещать обычные компоненты React Native, включая текст и кнопки.
 
-**Документация для [v0.5.0](https://github.com/qxezecwry/liquidgl-native/tree/v0.5.0)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
+**Документация для [v0.6.0](https://github.com/qxezecwry/liquidgl-native/tree/v0.6.0)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
 
 [С чего начать](#с-чего-начать) · [Expo Router](#expo-router) · [Одна сцена на приложение](#одна-сцена-на-приложение) · [Без background и координат](#сцена-без-background-и-координат) · [Готовые компоненты](#готовые-компоненты) · [Размещение сцены](#куда-поставить-сцену) · [Установка](#установка) · [Первый экран](#первый-экран) · [Координаты](#координаты) · [API](#api) · [Обновление фона](#обновление-фона) · [Примеры](#примеры) · [Производительность](#производительность) · [Диагностика](#диагностика) · [Ограничения](#ограничения)
 
@@ -17,7 +17,7 @@
 | Раздельный фон и элементы с flex | [Flex.tsx](example/Flex.tsx) | Включён `mode="layers"`, граница определяется по порядку JSX |
 | Явный фон и координаты | [Manual.tsx](example/Manual.tsx) | Одна линза по центру с переключением матовости |
 
-Для приложения без роутера скопируйте выбранный автономный пример в `App.tsx` тестового проекта. В существующем приложении достаточно один раз обернуть корневой компонент. Если сцена уже есть, переносите только содержимое экрана. [Все примеры из main](https://github.com/qxezecwry/liquidgl-native/tree/main/example) доступны отдельно от архива версии 0.5.0.
+Для приложения без роутера скопируйте выбранный автономный пример в `App.tsx` тестового проекта. В существующем приложении достаточно один раз обернуть корневой компонент. Если сцена уже есть, переносите только содержимое экрана. [Все примеры из main](https://github.com/qxezecwry/liquidgl-native/tree/main/example) доступны отдельно от архива версии 0.6.0.
 
 ### Как выбрать режим
 
@@ -44,7 +44,7 @@
 
 ```sh
 npx expo install @shopify/react-native-skia
-npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.5.0.tar.gz
+npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.6.0.tar.gz
 npx expo start
 ```
 
@@ -77,7 +77,7 @@ export default function RootLayout() {
 Из корня приложения с React Native 0.83.1 и React 19.2.0 выполните
 
 ```sh
-npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.5.0.tar.gz
+npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.6.0.tar.gz
 ```
 
 - **iOS**. На macOS выполните `cd ios`, затем `pod install` (с Bundler — `bundle exec pod install`). Вернитесь в корень проекта и запустите `npx react-native run-ios`.
@@ -88,14 +88,14 @@ npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liqui
 При совместимых зависимостях достаточно одной команды. Для установки через Git используйте
 
 ```sh
-npm install "github:qxezecwry/liquidgl-native#v0.5.0"
+npm install "github:qxezecwry/liquidgl-native#v0.6.0"
 ```
 
 Без Git используйте HTTPS-архив из инструкции для Expo. Для установки текущей ветки вместо тега можно указать `github:qxezecwry/liquidgl-native#main`. Сохраните lock-файл приложения. Чтобы перейти на другую версию, замените тег в команде установки и повторите её. Для удаления модуля выполните `npm uninstall liquidgl-native`.
 
 ## Одна сцена на приложение
 
-В версии 0.5.0 оберните корневой компонент приложения в `LiquidGLScene`. По умолчанию сцена использует `app` независимо от числа детей. Условные элементы, уведомления и соседи навигатора не переключают режим. Внутри можно использовать обычную разметку и стеклянные компоненты на любой глубине. `LiquidOverlay` и координаты не нужны.
+В версии 0.6.0 оберните корневой компонент приложения в `LiquidGLScene`. По умолчанию сцена использует `app` независимо от числа детей. Условные элементы, уведомления и соседи навигатора не переключают режим. Внутри можно использовать обычную разметку и стеклянные компоненты на любой глубине. `LiquidOverlay` и координаты не нужны.
 
 ```tsx
 import React, { useState } from 'react';
@@ -217,7 +217,7 @@ export function ScreenWithToolbar() {
 
 [Демо всех десяти элементов](example/Controls.tsx) · [Код компонентов](src/controls.tsx) · [Код сцены](src/core.tsx)
 
-Скопируйте `example/Controls.tsx` в экран приложения. Демо управляет локальным состоянием интерфейса, без аудиоплеера и внешних изображений. Для текущих проектов с совместимой Skia обновите зависимость командой `npm install "github:qxezecwry/liquidgl-native#v0.5.0"`.
+Скопируйте `example/Controls.tsx` в экран приложения. Демо управляет локальным состоянием интерфейса, без аудиоплеера и внешних изображений. Для текущих проектов с совместимой Skia обновите зависимость командой `npm install "github:qxezecwry/liquidgl-native#v0.6.0"`.
 
 ### Куда поставить сцену
 
@@ -273,22 +273,37 @@ export default function Screen() {
 
 ### Свойства и события
 
+Все десять компонентов принимают настройки стекла через `properties` (тип `LiquidProperties`). Отдельные параметры эффектов по-прежнему работают. Если эффект указан дважды, значение из `properties` имеет приоритет. Размеры и координаты задавайте напрямую, у круглых элементов радиус определяется через `size`.
+
+```tsx
+<LiquidButton
+  properties={{ frost: 2, refraction: 0.02, specular: false }}
+  title="Вход"
+  onPress={() => {
+    if (login !== '' && password !== '') pressbutton();
+    else handleLogin();
+  }}
+/>
+```
+
+`style`, `onLayout` и `pointerEvents` относятся к внешней линзе. `testID` и свойства доступности передаются внутреннему элементу. Кнопки поддерживают свойства `Pressable`, поле ввода — `TextInput`, переключатель — `Switch`, остальные компоненты — свойства контейнера `View`. Для оформления внутреннего элемента используйте `pressableStyle`, `inputStyle` или `contentStyle` у карточки.
+
 Каждый компонент импортируется по имени из `liquidgl-native`. Типы доступны с суффиксом `Props`, например `LiquidSliderProps`. Общие типы — `LiquidControlProps` и `LiquidTab`. Все элементы принимают `style`, `onLayout`, оптические параметры `LiquidGL`, `testID` и `pointerEvents`. Координаты и размеры необязательны. По умолчанию кнопки, переключатель, ввод, ползунок, индикатор и вкладки имеют радиус в половину высоты.
 
 | Компонент | Размер по умолчанию | Данные и обработчики |
 |---|---|---|
-| `LiquidButton` | высота 52 | Обязательны `children` и `onPress`. Строка или число получают `labelStyle`. Также можно передать свой JSX и `onLongPress` |
+| `LiquidButton` | высота 52 | Передайте `title` и `onPress`. Можно заменить подпись через `children`. Для текста доступны `color` и `labelStyle` |
 | `LiquidIconButton` | `size={48}` | Круглая кнопка. Передайте `accessibilityLabel`, `onPress` и значок как `children`. Поддерживает `onLongPress` и `labelStyle` |
-| `LiquidSwitch` | 72 × 44 | `value: boolean`, `onValueChange(next: boolean)`, `activeColor`. Нажатие переключает состояние |
+| `LiquidSwitch` | 72 × 44 | `value: boolean`, `onValueChange(next: boolean)`, `activeColor`. При передаче `onChange` или системных цветов (`trackColor`, `thumbColor`, `ios_backgroundColor`) внутри линзы отображается системный Switch |
 | `LiquidSlider` | высота 48 | `value: number`, `onValueChange(next: number)`, `minimumValue` (0), `maximumValue` (1), `step` (0), `onSlidingComplete(next: number)`, `activeColor` |
 | `LiquidTabBar` | высота 68 | `tabs: readonly LiquidTab[]`, `value: string`, `onValueChange(key: string)`, `activeColor`, `labelStyle` |
 | `LiquidSegmentedControl` | высота 46, радиус 15 | Компактная версия вкладок с теми же свойствами для выбора режима |
 | `LiquidCard` | высота 160, радиус 24 | `children` и `contentStyle` для внутреннего View. Отступ по умолчанию 16 |
-| `LiquidInput` | высота 52 | `inputProps` передаёт свойства стандартному `TextInput`, включая `style`, `value`, `onChangeText`, `editable` и `secureTextEntry`. Через `ref` доступны `focus()` и `blur()` |
+| `LiquidInput` | высота 52 | Передавайте `value`, `onChangeText`, `editable` и `secureTextEntry` напрямую. Они имеют приоритет над одноимёнными свойствами в `inputProps`. Через `ref` доступны `focus()` и `blur()` |
 | `LiquidProgress` | высота 12 | `value` от 0 до 1, крайние значения ограничиваются. `activeColor`, `accessibilityLabel`. Для 65% передайте `0.65` |
 | `LiquidLoupe` | `size={112}` | Круглая линза с `magnify={1.6}` и `pointerEvents="none"`. Для движения изменяйте `x` и `y` |
 
-**Состояние.** Переключатель, ползунок и вкладки управляются снаружи. Храните `value` в состоянии родителя и обновляйте его в `onValueChange`. Для блокировки укажите `disabled`. Передайте `accessibilityLabel` для элементов без понятного текста. У поля ввода задавайте доступность внутри `inputProps`.
+**Состояние.** Переключатель, ползунок и вкладки управляются снаружи. Храните `value` в состоянии родителя и обновляйте его в `onValueChange`. Для блокировки укажите `disabled`. Передайте `accessibilityLabel` для элементов без понятного текста.
 
 **Ползунок.** Нажатие и перемещение по дорожке вызывают `onValueChange`. При отпускании приходит итоговый `onSlidingComplete`. Не отправляйте сетевой запрос на каждое движение, используйте итоговое событие. Положительный шаг отсчитывается от минимума, ноль даёт непрерывное изменение. Если максимум не выше минимума, управление отключено. Действия экранного диктора меняют значение на один шаг или на 5% диапазона.
 
@@ -526,7 +541,7 @@ export const presets = {
 | `content` | Дочерние компоненты линзы |
 | `engine`, `resolution` | Рендер через Skia, переключателей движка и разрешения нет |
 | `tilt`, `draggable` | Приложение обрабатывает жесты и передаёт `tiltX`, `tiltY`, `x`, `y` |
-| `interaction` и деформация поверхности | В версии 0.5.0 отсутствуют |
+| `interaction` и деформация поверхности | В версии 0.6.0 отсутствуют |
 
 ## Производительность
 

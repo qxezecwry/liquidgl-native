@@ -8,7 +8,7 @@
 
 ```sh
 npx expo install @shopify/react-native-skia
-npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.5.0.tar.gz
+npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.6.0.tar.gz
 ```
 
 1. В пустом тестовом проекте поместите три файла из [app](app) в каталог маршрутов проекта, обычно `app/` или `src/app/`. Не создавайте дополнительный вложенный каталог `app/app/`.

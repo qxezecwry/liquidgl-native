@@ -1,81 +1,117 @@
 import React, { forwardRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View,
-  type ColorValue, type PressableProps, type StyleProp, type TextInputProps,
-  type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View,
+  type ButtonProps, type ColorValue, type PressableProps, type StyleProp, type SwitchProps,
+  type TextInputProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { LiquidGL, type LiquidGLProps } from './core';
 
-export type LiquidControlProps = Omit<LiquidGLProps, 'children' | 'height'> & { height?: number };
-type Interactive = LiquidControlProps & { disabled?: boolean; accessibilityLabel?: string };
-type Round = Omit<LiquidControlProps, 'width' | 'height' | 'radius'> & { size?: number };
+export type LiquidProperties = Omit<LiquidGLProps, keyof ViewProps | 'x' | 'y' | 'width' | 'height'>;
+export type LiquidControlProps = Omit<LiquidGLProps, 'children'> & { properties?: LiquidProperties };
+type Native<T> = LiquidControlProps & Omit<T, keyof LiquidControlProps | 'children'>;
+type Container = Native<ViewProps>;
+type Interactive = Container & { disabled?: boolean };
+type Round = Omit<LiquidControlProps, 'width' | 'height' | 'radius' | 'properties'> & {
+  size?: number;
+  properties?: Omit<LiquidProperties, 'radius'>;
+};
 const accent = '#51E2B1';
 
-export type LiquidButtonProps = Interactive & {
-  children: React.ReactNode;
-  onPress: NonNullable<PressableProps['onPress']>;
-  onLongPress?: PressableProps['onLongPress'];
-  labelStyle?: StyleProp<TextStyle>;
-};
+// Layout stays on the lens. Native events and testID belong to the control inside it.
+function splitProps<T extends LiquidControlProps>({ properties, x, y, width, height, style,
+  pointerEvents, onLayout, radius, refraction, bevelDepth, bevelWidth, aberration, frost,
+  magnify, tint, tiltX, tiltY, shadow, specular, reveal, ...native }: T) {
+  const lens = { x, y, width, height, style, pointerEvents, onLayout, radius, refraction,
+    bevelDepth, bevelWidth, aberration, frost, magnify, tint, tiltX, tiltY, shadow, specular,
+    reveal, ...properties };
+  return { lens, native };
+}
 
-export function LiquidButton({ children, onPress, onLongPress, labelStyle,
-  disabled = false, accessibilityLabel, height = 52, radius = height/2, ...lens }: LiquidButtonProps) {
-  return <LiquidGL {...lens} height={height} radius={radius}>
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} onLongPress={onLongPress}
-      style={({ pressed }) => [s.center, s.surface, pressed && s.pressed, disabled && s.dim]}>
-      {typeof children === 'string' || typeof children === 'number'
-        ? <Text numberOfLines={1} style={[s.label, labelStyle]}>{children}</Text> : children}
+type ButtonOptions = Omit<PressableProps, keyof LiquidControlProps | 'children'> & Omit<ButtonProps, 'title' | 'testID'> & {
+  labelStyle?: StyleProp<TextStyle>;
+  pressableStyle?: PressableProps['style'];
+} & ({ title: string; children?: PressableProps['children'] } |
+     { title?: string; children: PressableProps['children'] });
+
+export type LiquidButtonProps = LiquidControlProps & ButtonOptions;
+
+export function LiquidButton({ title, children, color, labelStyle, pressableStyle,
+  disabled = false, accessibilityState, height = 52, ...props }: LiquidButtonProps) {
+  const { lens, native } = splitProps(props);
+  const label = children ?? title;
+  return <LiquidGL {...lens} height={height} radius={lens.radius ?? height/2}>
+    <Pressable accessibilityRole="button" {...native}
+      accessibilityState={{ ...accessibilityState, disabled: !!disabled }} disabled={disabled}
+      style={state => [s.center, s.surface, state.pressed && s.pressed, disabled && s.dim,
+        typeof pressableStyle === 'function' ? pressableStyle(state) : pressableStyle]}>
+      {typeof label === 'string' || typeof label === 'number'
+        ? <Text numberOfLines={1} style={[s.label, color != null && { color }, labelStyle]}>{label}</Text> : label}
     </Pressable>
   </LiquidGL>;
 }
 
-export type LiquidIconButtonProps = Round & Pick<LiquidButtonProps,
-  'onPress' | 'onLongPress' | 'disabled' | 'children' | 'labelStyle'> & { accessibilityLabel: string };
+export type LiquidIconButtonProps = Round & ButtonOptions & { accessibilityLabel: string };
 
 export function LiquidIconButton({ size = 48, ...props }: LiquidIconButtonProps) {
   return <LiquidButton {...props} width={size} height={size} radius={size/2} />;
 }
 
-export type LiquidCardProps = LiquidControlProps & {
-  children: React.ReactNode;
+export type LiquidCardProps = Container & {
+  children?: React.ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
 };
-export function LiquidCard({ children, contentStyle, height = 160, ...lens }: LiquidCardProps) {
+export function LiquidCard({ children, contentStyle, height = 160, ...props }: LiquidCardProps) {
+  const { lens, native } = splitProps(props);
   return <LiquidGL {...lens} height={height}>
-    <View style={[s.fill, s.surface, { padding: 16 }, contentStyle]}>{children}</View>
+    <View {...native} style={[s.fill, s.surface, { padding: 16 }, contentStyle]}>{children}</View>
   </LiquidGL>;
 }
 
-export type LiquidInputProps = LiquidControlProps & { inputProps?: TextInputProps };
+export type LiquidInputProps = Native<TextInputProps> & {
+  children?: React.ReactNode;
+  inputProps?: TextInputProps;
+  inputStyle?: StyleProp<TextStyle>;
+};
 export const LiquidInput = forwardRef<TextInput, LiquidInputProps>(
-  function LiquidInput({ inputProps, height = 52, radius = height/2, ...lens }, ref) {
-    return <LiquidGL {...lens} height={height} radius={radius}>
-      <TextInput ref={ref} placeholderTextColor="#ffffffb0" {...inputProps}
-        style={[s.fill, s.surface, s.input, inputProps?.style]} />
+  function LiquidInput({ inputProps, inputStyle, height = 52, ...props }, ref) {
+    const { lens, native } = splitProps(props);
+    return <LiquidGL {...lens} height={height} radius={lens.radius ?? height/2}>
+      <TextInput ref={ref} placeholderTextColor="#ffffffb0" {...inputProps} {...native}
+        style={[s.fill, s.surface, s.input, inputProps?.style, inputStyle]} />
     </LiquidGL>;
   }
 );
 
-export type LiquidLoupeProps = Round;
-export function LiquidLoupe({ size = 112, magnify = 1.6, pointerEvents = 'none', ...lens }: Round) {
+export type LiquidLoupeProps = Round & Omit<ViewProps, keyof LiquidControlProps>;
+export function LiquidLoupe({ size = 112, pointerEvents = 'none', ...props }: LiquidLoupeProps) {
+  const { lens, native } = splitProps(props);
   return <LiquidGL {...lens} width={size} height={size} radius={size/2}
-    pointerEvents={pointerEvents} magnify={magnify} />;
+    pointerEvents={pointerEvents} magnify={lens.magnify ?? 1.6}>
+    <View {...native} style={s.fill} />
+  </LiquidGL>;
 }
 
-export type LiquidSwitchProps = Omit<Interactive, 'width'> & {
-  width?: number;
-  value: boolean;
-  onValueChange: (value: boolean) => void;
-  activeColor?: ColorValue;
-};
-export function LiquidSwitch({ width = 72, height = 44, radius = height/2, value,
-  onValueChange, disabled = false, accessibilityLabel, activeColor = accent, ...lens }: LiquidSwitchProps) {
+export type LiquidSwitchProps = Native<SwitchProps> & { activeColor?: ColorValue };
+export function LiquidSwitch({ width = 72, height = 44, value = false, onValueChange,
+  disabled = false, activeColor = accent, accessibilityState, ...props }: LiquidSwitchProps) {
+  const { lens, native } = splitProps(props);
+  const radius = lens.radius ?? height/2;
   const [shortSide, setShortSide] = useState(Math.min(height, width));
+  // Let the platform produce real switch events and handle platform-specific colors.
+  if (native.onChange || native.trackColor || native.thumbColor != null ||
+      native.ios_backgroundColor != null || native.onTintColor != null ||
+      native.thumbTintColor != null || native.tintColor != null) {
+    return <LiquidGL {...lens} width={width} height={height} radius={radius}>
+      <View style={s.center}>
+        <Switch trackColor={{ true: activeColor }} {...native} accessibilityState={accessibilityState}
+          value={value} disabled={disabled} onValueChange={onValueChange} />
+      </View>
+    </LiquidGL>;
+  }
   const diameter = Math.max(0, shortSide - 10);
   return <LiquidGL {...lens} width={width} height={height} radius={radius}>
     <Pressable onLayout={({ nativeEvent: { layout } }) => setShortSide(Math.min(layout.height, layout.width))}
-      accessibilityRole="switch" accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ checked: value, disabled }} disabled={disabled}
-      onPress={() => onValueChange(!value)}
+      accessibilityRole="switch" {...native}
+      accessibilityState={{ ...accessibilityState, checked: value, disabled }} disabled={disabled}
+      onPress={() => onValueChange?.(!value)}
       style={({ pressed }) => [s.fill, s.track, { padding: 5, justifyContent: 'center' },
         disabled && s.dim, pressed && s.pressed]}>
       {value && <View style={[StyleSheet.absoluteFill, { backgroundColor: activeColor, opacity: 0.73 }]} />}
@@ -85,18 +121,18 @@ export function LiquidSwitch({ width = 72, height = 44, radius = height/2, value
   </LiquidGL>;
 }
 
-export type LiquidProgressProps = LiquidControlProps & {
+export type LiquidProgressProps = Container & {
   value: number;
   activeColor?: ColorValue;
-  accessibilityLabel?: string;
 };
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-export function LiquidProgress({ value, activeColor = accent, accessibilityLabel,
-  height = 12, radius = height/2, ...lens }: LiquidProgressProps) {
+export function LiquidProgress({ value, activeColor = accent, height = 12, ...props }: LiquidProgressProps) {
+  const { lens, native } = splitProps(props);
+  const radius = lens.radius ?? height/2;
   const percent = clamp(value, 0, 1) * 100;
   return <LiquidGL {...lens} height={height} radius={radius}>
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }} style={[s.fill, s.track]}>
+    <View accessible accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }} {...native} style={[s.fill, s.track]}>
       <View style={{ width: `${percent}%`, height: '100%', backgroundColor: activeColor }} />
     </View>
   </LiquidGL>;
@@ -114,7 +150,9 @@ export type LiquidSliderProps = Interactive & {
 
 export function LiquidSlider({ value, minimumValue: min = 0, maximumValue: max = 1,
   step = 0, activeColor = accent, onValueChange, onSlidingComplete, disabled = false,
-  accessibilityLabel, height = 48, width, radius = height/2, ...lens }: LiquidSliderProps) {
+  accessibilityState, height = 48, width, ...props }: LiquidSliderProps) {
+  const { lens, native } = splitProps(props);
+  const radius = lens.radius ?? height/2;
   const [track, setTrack] = useState({ width: width ?? 0, height });
   const range = max - min;
   const thumb = Math.max(0, Math.min(26, track.height - 8, track.width - 8));
@@ -139,19 +177,21 @@ export function LiquidSlider({ value, minimumValue: min = 0, maximumValue: max =
   }
   return <LiquidGL {...lens} width={width} height={height} radius={radius}>
     <View onLayout={({ nativeEvent: { layout } }) => setTrack({ width: layout.width, height: layout.height })}
-      accessible accessibilityRole="adjustable" accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: locked }}
-      accessibilityValue={{ min, max: Math.max(min,max), now: current }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent: { actionName } }) => {
+      accessible accessibilityRole="adjustable" {...native}
+      accessibilityState={{ ...accessibilityState, disabled: locked }}
+      accessibilityValue={{ min, max: Math.max(min,max), now: current, ...native.accessibilityValue }}
+      accessibilityActions={native.accessibilityActions ?? [{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={event => {
+        native.onAccessibilityAction?.(event);
+        const { actionName } = event.nativeEvent;
         const delta = step > 0 ? step : range/20;
         if (actionName === 'increment') change(current + delta, true);
         if (actionName === 'decrement') change(current - delta, true);
       }}
-      onStartShouldSetResponder={() => !locked}
-      onResponderGrant={e => touch(e.nativeEvent.locationX)}
-      onResponderMove={e => touch(e.nativeEvent.locationX)}
-      onResponderRelease={e => touch(e.nativeEvent.locationX, true)}
+      onStartShouldSetResponder={e => native.onStartShouldSetResponder?.(e) ?? !locked}
+      onResponderGrant={e => { native.onResponderGrant?.(e); touch(e.nativeEvent.locationX); }}
+      onResponderMove={e => { native.onResponderMove?.(e); touch(e.nativeEvent.locationX); }}
+      onResponderRelease={e => { native.onResponderRelease?.(e); touch(e.nativeEvent.locationX, true); }}
       style={[s.center, s.surface, locked && s.dim]}>
       <View pointerEvents="none" style={[s.track, { width: span, height: 6, borderRadius: 3, direction: 'ltr' }]}>
         <View style={{ backgroundColor: activeColor, width: offset, height: 6, borderRadius: 3 }} />
@@ -175,10 +215,12 @@ export type LiquidTabBarProps = Interactive & {
   activeColor?: ColorValue;
   labelStyle?: StyleProp<TextStyle>;
 };
-export function LiquidTabBar({ tabs, value, onValueChange, disabled = false, accessibilityLabel,
-  height = 68, radius = height/2, activeColor = '#ffffff38', labelStyle, ...lens }: LiquidTabBarProps) {
+export function LiquidTabBar({ tabs, value, onValueChange, disabled = false,
+  height = 68, activeColor = '#ffffff38', labelStyle, ...props }: LiquidTabBarProps) {
+  const { lens, native } = splitProps(props);
+  const radius = lens.radius ?? height/2;
   return <LiquidGL {...lens} height={height} radius={radius}>
-    <View accessibilityRole="tablist" accessibilityLabel={accessibilityLabel} style={[s.fill, s.row, s.surface]}>
+    <View accessibilityRole="tablist" {...native} style={[s.fill, s.row, s.surface]}>
       {tabs.map(({ key, label, icon, disabled: inactive }) => {
         const selected = key === value;
         const blocked = disabled || !!inactive;
