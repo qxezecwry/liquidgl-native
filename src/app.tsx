@@ -2,7 +2,7 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle,
   useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { Canvas, Image, makeImageFromView, type SkImage } from '@shopify/react-native-skia';
-import { Background, type LiquidGLHandle, type LiquidGLSceneProps } from './core';
+import { Background, useImageRefresh, type LiquidGLHandle, type LiquidGLSceneProps } from './core';
 
 type Size = { width: number; height: number };
 type Frame = Size & { image: SkImage };
@@ -21,8 +21,7 @@ export const AppScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
     const [phase, setPhase] = useState<Phase>('idle');
     const [active, setActive] = useState(AppState.currentState == null || AppState.currentState === 'active');
     const [count, setCount] = useState(0);
-    const [revision, bump] = useState(0);
-    const refresh = useCallback(() => bump(n => n + 1), []);
+    const { watched, revision, refresh } = useImageRefresh(children);
     const register = useCallback(() => {
       setCount(n => n + 1);
       refresh();
@@ -126,7 +125,9 @@ export const AppScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
         onLayout={({ nativeEvent: { layout: { width, height } } }) => {
           setSize(old => old.width === width && old.height === height ? old : { width, height });
         }}>
-        <Background.Provider value={context}>{children}</Background.Provider>
+        {Array.isArray(watched)
+          ? React.createElement(Background.Provider, { value: context }, ...watched)
+          : <Background.Provider value={context}>{watched}</Background.Provider>}
       </View>
       {active && cover && <View pointerEvents="none" accessible={false}
         accessibilityElementsHidden importantForAccessibility="no-hide-descendants"

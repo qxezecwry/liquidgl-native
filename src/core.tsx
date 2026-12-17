@@ -1,7 +1,7 @@
 import { usePressMotion, type LiquidAnimation } from './animation';
-import React, { createContext, forwardRef, memo, useLayoutEffect, useContext, useEffect,
+import React, { useCallback, createContext, forwardRef, memo, useLayoutEffect, useContext, useEffect,
   useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Animated, Image, ImageBackground, StyleSheet, View, type ImageProps, type ViewProps } from 'react-native';
+import { Animated, Image, ImageBackground, Platform, StyleSheet, View, type ImageProps, type ViewProps } from 'react-native';
 import { Canvas, FilterMode, ImageShader, MipmapMode, RoundedRect, Shader,
   Skia, makeImageFromView, type SkImage } from '@shopify/react-native-skia';
 import { lensShader } from './shader';
@@ -27,22 +27,49 @@ export interface LiquidGLSceneProps extends ViewProps {
   onCaptureError?: (error: unknown) => void;
 }
 
-// Only inspect the supplied background JSX. Never invoke user components or render props.
-function watchImages(node: React.ReactNode, refresh: () => void): React.ReactNode {
-  if (Array.isArray(node)) return node.map(child => watchImages(child, refresh));
+// Inspect supplied JSX without invoking components or render props.
+function watchImages(node: React.ReactNode, refresh: (fadeDuration?: number) => void): React.ReactNode {
+  if (Array.isArray(node)) {
+    const next = node.map(child => watchImages(child, refresh));
+    return next.every((child, i) => child === node[i]) ? node : next;
+  }
   if (!React.isValidElement<React.PropsWithChildren<ImageProps>>(node)) return node;
-  const { children, onLoad } = node.props;
+  const { children, onLoad, fadeDuration } = node.props;
   const next = children == null ? children : watchImages(children, refresh);
   if (node.type === Image || node.type === ImageBackground) {
     return React.cloneElement(node, {
       ...(next !== children ? { children: next } : {}),
       onLoad(event) {
-        refresh();
+        refresh(fadeDuration);
         onLoad?.(event);
       },
     });
   }
   return next === children ? node : React.cloneElement(node, { children: next });
+}
+
+export function useImageRefresh(content: React.ReactNode) {
+  const [revision, bump] = useState(0);
+  const refresh = useCallback(() => bump(n => n + 1), []);
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      pending.forEach(timer => clearTimeout(timer));
+      pending.clear();
+    };
+  }, []);
+  const watched = useMemo(() => watchImages(content, fadeDuration => {
+    // Android can report onLoad while the image is still fading in.
+    const delay = Platform.OS === 'android' ? fadeDuration ?? 300 : 0;
+    if (delay <= 0) return refresh();
+    const timer = setTimeout(() => {
+      timers.current.delete(timer);
+      refresh();
+    }, delay);
+    timers.current.add(timer);
+  }), [content, refresh]);
+  return { watched, revision, refresh };
 }
 
 export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
@@ -52,13 +79,10 @@ export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
     const source = useRef<View>(null);
     const [size, setSize] = useState({ x: 0, y: 0, width: 0, height: 0 });
     const [frame, setFrame] = useState<Frame | null>(null);
-    const [revision, bump] = useState(0);
-    const watchedBackground = useMemo(
-      () => watchImages(background, () => bump(n => n + 1)), [background]
-    );
+    const { watched, revision, refresh } = useImageRefresh(background);
     const report = useRef(onCaptureError);
     report.current = onCaptureError;
-    useImperativeHandle(ref, () => ({ refresh: () => bump(n => n + 1) }), []);
+    useImperativeHandle(ref, () => ({ refresh }), [refresh]);
 
     useEffect(() => {
       if (!size.width || !size.height) return;
@@ -98,7 +122,7 @@ export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
         onLayout={({ nativeEvent: { layout: { x, y, width, height } } }) =>
           setSize(s => s.x === x && s.y === y && s.width === width && s.height === height
             ? s : { x, y, width, height })}>
-        {watchedBackground}
+        {watched}
       </View>
       <Background.Provider value={{ root, sourceBox: size,
         frame: frame?.width === size.width && frame.height === size.height ? frame : null }}>
