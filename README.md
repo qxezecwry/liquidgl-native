@@ -2,9 +2,9 @@
 
 Стеклянные кнопки, панели и линзы для React Native на iOS и Android. Модуль переносит оптику [liquidGL от NaughtyDuk](https://github.com/naughtyduk/liquidGL/tree/88f681ab7035fd55b04f63edff1841e32c4199e9) в шейдер SkSL. Внутри линзы можно размещать обычные компоненты React Native, включая текст и кнопки.
 
-**Документация для [v0.1.1](https://github.com/qxezecwry/liquidgl-native/tree/v0.1.1)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
+**Документация для [v0.2.0](https://github.com/qxezecwry/liquidgl-native/tree/v0.2.0)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
 
-[Установка](#установка) · [Первый экран](#первый-экран) · [Координаты](#координаты) · [API](#api) · [Обновление фона](#обновление-фона) · [Примеры](#примеры) · [Производительность](#производительность) · [Диагностика](#диагностика) · [Ограничения](#ограничения)
+[Готовые компоненты](#готовые-компоненты) · [Размещение сцены](#куда-поставить-сцену) · [Установка](#установка) · [Первый экран](#первый-экран) · [Координаты](#координаты) · [API](#api) · [Обновление фона](#обновление-фона) · [Примеры](#примеры) · [Производительность](#производительность) · [Диагностика](#диагностика) · [Ограничения](#ограничения)
 
 ## Установка
 
@@ -24,7 +24,7 @@
 
 ```sh
 npx expo install @shopify/react-native-skia
-npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.1.1.tar.gz
+npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.2.0.tar.gz
 npx expo start
 ```
 
@@ -35,7 +35,7 @@ npx expo start
 Из корня приложения с React Native 0.83.1 и React 19.2.0 выполните
 
 ```sh
-npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.1.1.tar.gz
+npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.2.0.tar.gz
 ```
 
 - **iOS**. На macOS выполните `cd ios`, затем `pod install` (с Bundler — `bundle exec pod install`). Вернитесь в корень проекта и запустите `npx react-native run-ios`.
@@ -46,10 +46,119 @@ npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liqui
 При совместимых зависимостях достаточно одной команды. Для установки через Git используйте
 
 ```sh
-npm install "github:qxezecwry/liquidgl-native#v0.1.1"
+npm install "github:qxezecwry/liquidgl-native#v0.2.0"
 ```
 
 Без Git используйте HTTPS-архив из инструкции для Expo. Для установки текущей ветки вместо тега можно указать `github:qxezecwry/liquidgl-native#main`. Сохраните lock-файл приложения. Чтобы перейти на другую версию, замените тег в команде установки и повторите её. Для удаления модуля выполните `npm uninstall liquidgl-native`.
+
+## Готовые компоненты
+
+[Демо всех десяти элементов](example/Controls.tsx) · [Код компонентов](src/controls.tsx) · [Код сцены](src/core.tsx)
+
+Скопируйте `example/Controls.tsx` в экран приложения. Демо управляет локальным состоянием интерфейса, без аудиоплеера и внешних изображений. Для текущих проектов с совместимой Skia обновите зависимость командой `npm install "github:qxezecwry/liquidgl-native#v0.2.0"`.
+
+### Куда поставить сцену
+
+- **Кнопки поверх фотографии.** Поместите `LiquidGLScene` в контейнер фотографии. Передайте `Image` в `background`, кнопки — внутрь сцены. После загрузки обновите снимок через `refresh()`.
+- **Закреплённая панель над списком.** Поместите сцену в корень экрана внутри области с безопасными отступами. Передайте список в `background`, а `LiquidTabBar` — соседним дочерним элементом сцены. Задайте списку нижний отступ под панель. При прокрутке обновляйте снимок. Пример ниже.
+- **Стекло прокручивается вместе с карточкой.** Вложите сцену в `ScrollView` и задайте высоту. Если содержимое сцены остаётся на месте относительно линзы, при прокрутке внешнего контейнера переснимать фон не нужно.
+- **Несколько элементов на одном фоне.** Достаточно одной сцены. Разместите элементы рядом на одном уровне. Если поместить `LiquidButton` внутрь `LiquidCard`, координаты кнопки будут отсчитываться от карточки, а шейдер продолжит читать их от начала сцены. Внутри карточки используйте обычные `View`, `Text`, `Pressable`.
+
+Пример закреплённых вкладок ниже вычисляет положение по реальным размерам сцены. Для краткости список общий для обеих вкладок. Фильтрацию и переходы задаёт приложение.
+
+```tsx
+import React, { useRef, useState } from 'react';
+import { ScrollView, Text } from 'react-native';
+import { LiquidGLScene, LiquidTabBar, type LiquidGLHandle } from 'liquidgl-native';
+
+const tabs = [{ key: 'all', label: 'Все' }, { key: 'saved', label: 'Избранное' }];
+
+export default function Screen() {
+  const ref = useRef<LiquidGLHandle>(null);
+  const [tab, select] = useState('all');
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [moving, setMoving] = useState(false);
+  const stop = () => {
+    setMoving(false);
+    ref.current?.refresh();
+  };
+  return (
+    <LiquidGLScene ref={ref} style={{ flex: 1 }} refreshKey={tab}
+      refreshIntervalMs={moving ? 120 : 0}
+      onLayout={({ nativeEvent: { layout } }) => setSize(layout)}
+      background={
+        <ScrollView style={{ flex: 1, backgroundColor: '#192345' }}
+          contentContainerStyle={{ paddingBottom: 104 }}
+          onScrollBeginDrag={() => setMoving(true)} onScrollEndDrag={stop}
+          onMomentumScrollBegin={() => setMoving(true)} onMomentumScrollEnd={stop}>
+          {Array.from({ length: 32 }, (_, i) => (
+            <Text key={i} style={{ color: 'white', padding: 22,
+              backgroundColor: i % 2 ? '#553468' : '#244688' }}>
+              {tab === 'saved' ? 'Избранное' : 'Все'} · {i + 1}
+            </Text>
+          ))}
+        </ScrollView>
+      }>
+      {size.height >= 84 && size.width > 32 && (
+        <LiquidTabBar x={16} y={size.height - 84} width={size.width - 32}
+          tabs={tabs} value={tab} onValueChange={select} frost={3}
+          tint={[0.2, 0.3, 0.5, 0.85]} />
+      )}
+    </LiquidGLScene>
+  );
+}
+```
+
+### Свойства и события
+
+Каждый компонент импортируется по имени из `liquidgl-native`. Типы доступны с суффиксом `Props`, например `LiquidSliderProps`. Общие типы — `LiquidControlProps` и `LiquidTab`. Все элементы принимают `x`, `y`, оптические параметры `LiquidGL`, `testID` и `pointerEvents`. Ширина `width` обязательна, кроме переключателя и двух круглых элементов с `size`. Высота `height` необязательна. По умолчанию кнопки, переключатель, ввод, ползунок, индикатор и вкладки имеют радиус в половину высоты.
+
+| Компонент | Размер по умолчанию | Данные и обработчики |
+|---|---|---|
+| `LiquidButton` | высота 52 | Обязательны `children` и `onPress`. Строка или число получают `labelStyle`. Также можно передать свой JSX и `onLongPress` |
+| `LiquidIconButton` | `size={48}` | Круглая кнопка. Передайте `accessibilityLabel`, `onPress` и значок как `children`. Поддерживает `onLongPress` и `labelStyle` |
+| `LiquidSwitch` | 72 × 44 | `value: boolean`, `onValueChange(next: boolean)`, `activeColor`. Нажатие переключает состояние |
+| `LiquidSlider` | высота 48 | `value: number`, `onValueChange(next: number)`, `minimumValue` (0), `maximumValue` (1), `step` (0), `onSlidingComplete(next: number)`, `activeColor` |
+| `LiquidTabBar` | высота 68 | `tabs: readonly LiquidTab[]`, `value: string`, `onValueChange(key: string)`, `activeColor`, `labelStyle` |
+| `LiquidSegmentedControl` | высота 46, радиус 15 | Компактная версия вкладок с теми же свойствами для выбора режима |
+| `LiquidCard` | высота 160, радиус 24 | `children` и `contentStyle` для внутреннего View. Отступ по умолчанию 16 |
+| `LiquidInput` | высота 52 | `inputProps` передаёт свойства стандартному `TextInput`, включая `style`, `value`, `onChangeText`, `editable` и `secureTextEntry`. Через `ref` доступны `focus()` и `blur()` |
+| `LiquidProgress` | высота 12 | `value` от 0 до 1, крайние значения ограничиваются. `activeColor`, `accessibilityLabel`. Для 65% передайте `0.65` |
+| `LiquidLoupe` | `size={112}` | Круглая линза с `magnify={1.6}` и `pointerEvents="none"`. Для движения изменяйте `x` и `y` |
+
+**Состояние.** Переключатель, ползунок и вкладки управляются снаружи. Храните `value` в состоянии родителя и обновляйте его в `onValueChange`. Для блокировки укажите `disabled`. Передайте `accessibilityLabel` для элементов без понятного текста. У поля ввода задавайте доступность внутри `inputProps`.
+
+**Ползунок.** Нажатие и перемещение по дорожке вызывают `onValueChange`. При отпускании приходит итоговый `onSlidingComplete`. Не отправляйте сетевой запрос на каждое движение, используйте итоговое событие. Положительный шаг отсчитывается от минимума, ноль даёт непрерывное изменение. Если максимум не выше минимума, управление отключено. Действия экранного диктора меняют значение на один шаг или на 5% диапазона.
+
+**Вкладки.** Каждый `LiquidTab` содержит уникальный строковый `key` и заголовок `label`. Необязательные поля — `disabled` и `icon(selected: boolean)`, возвращающий React-элемент. `value` должен совпадать с ключом выбранной вкладки. Для навигации свяжите `onValueChange` с роутером приложения. `activeColor` задаёт фон выбранного пункта, у ползунка и индикатора — цвет заполнения, у переключателя — активный фон.
+
+### Кнопка, переключатель и ползунок
+
+```tsx
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { LiquidButton, LiquidGLScene, LiquidSlider, LiquidSwitch } from 'liquidgl-native';
+
+export function Volume() {
+  const [enabled, setEnabled] = useState(true);
+  const [level, setLevel] = useState(50);
+  return (
+    <LiquidGLScene style={{ width: 320, height: 160 }}
+      background={<View style={{ flex: 1, backgroundColor: '#284579' }}>
+        <View style={{ width: 120, flex: 1, backgroundColor: '#702964' }} />
+      </View>}>
+      <LiquidButton x={16} y={16} width={200} onPress={() => setLevel(50)}>
+        Сбросить · {level}%
+      </LiquidButton>
+      <LiquidSwitch x={232} y={20} value={enabled} onValueChange={setEnabled}
+        accessibilityLabel="Звук" />
+      <LiquidSlider x={16} y={88} width={288} minimumValue={0} maximumValue={100}
+        step={5} value={level} onValueChange={setLevel} disabled={!enabled}
+        accessibilityLabel="Громкость" />
+    </LiquidGLScene>
+  );
+}
+```
 
 ## Первый экран
 
@@ -101,7 +210,7 @@ export default function App() {
 
 ## API
 
-Доступны именованные экспорты `LiquidGLScene` и `LiquidGL`. Экспорт по умолчанию — `LiquidGL`. Типы импортируются из того же пакета.
+Базовые именованные экспорты `LiquidGLScene` и `LiquidGL`. Экспорт по умолчанию — `LiquidGL`. Типы импортируются из того же пакета.
 
 ```ts
 import type { LiquidGLHandle, LiquidGLSceneProps, LiquidGLProps } from 'liquidgl-native';
@@ -254,7 +363,7 @@ export const presets = {
 | `content` | Дочерние компоненты линзы |
 | `engine`, `resolution` | Рендер через Skia, переключателей движка и разрешения нет |
 | `tilt`, `draggable` | Приложение обрабатывает жесты и передаёт `tiltX`, `tiltY`, `x`, `y` |
-| `interaction` и деформация поверхности | В версии 0.1.1 отсутствуют |
+| `interaction` и деформация поверхности | В версии 0.2.0 отсутствуют |
 
 ## Производительность
 
