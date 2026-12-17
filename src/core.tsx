@@ -1,6 +1,6 @@
 import React, { createContext, forwardRef, memo, useLayoutEffect, useContext, useEffect,
-  useImperativeHandle, useRef, useState } from 'react';
-import { Animated, StyleSheet, View, type ViewProps } from 'react-native';
+  useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Animated, Image, ImageBackground, StyleSheet, View, type ImageProps, type ViewProps } from 'react-native';
 import { Canvas, FilterMode, ImageShader, MipmapMode, RoundedRect, Shader,
   Skia, makeImageFromView, type SkImage } from '@shopify/react-native-skia';
 import { lensShader } from './shader';
@@ -26,6 +26,24 @@ export interface LiquidGLSceneProps extends ViewProps {
   onCaptureError?: (error: unknown) => void;
 }
 
+// Only inspect the supplied background JSX. Never invoke user components or render props.
+function watchImages(node: React.ReactNode, refresh: () => void): React.ReactNode {
+  if (Array.isArray(node)) return node.map(child => watchImages(child, refresh));
+  if (!React.isValidElement<React.PropsWithChildren<ImageProps>>(node)) return node;
+  const { children, onLoad } = node.props;
+  const next = children == null ? children : watchImages(children, refresh);
+  if (node.type === Image || node.type === ImageBackground) {
+    return React.cloneElement(node, {
+      ...(next !== children ? { children: next } : {}),
+      onLoad(event) {
+        refresh();
+        onLoad?.(event);
+      },
+    });
+  }
+  return next === children ? node : React.cloneElement(node, { children: next });
+}
+
 export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
   function LiquidGLScene({ background, children, refreshKey, refreshIntervalMs = 0,
     onCaptureError, ...props }, ref) {
@@ -34,6 +52,9 @@ export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
     const [size, setSize] = useState({ x: 0, y: 0, width: 0, height: 0 });
     const [frame, setFrame] = useState<Frame | null>(null);
     const [revision, bump] = useState(0);
+    const watchedBackground = useMemo(
+      () => watchImages(background, () => bump(n => n + 1)), [background]
+    );
     const report = useRef(onCaptureError);
     report.current = onCaptureError;
     useImperativeHandle(ref, () => ({ refresh: () => bump(n => n + 1) }), []);
@@ -76,7 +97,7 @@ export const LiquidGLScene = forwardRef<LiquidGLHandle, LiquidGLSceneProps>(
         onLayout={({ nativeEvent: { layout: { x, y, width, height } } }) =>
           setSize(s => s.x === x && s.y === y && s.width === width && s.height === height
             ? s : { x, y, width, height })}>
-        {background}
+        {watchedBackground}
       </View>
       <Background.Provider value={{ root, sourceBox: size,
         frame: frame?.width === size.width && frame.height === size.height ? frame : null }}>

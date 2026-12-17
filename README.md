@@ -2,7 +2,7 @@
 
 Стеклянные кнопки, панели и линзы для React Native на iOS и Android. Модуль переносит оптику [liquidGL от NaughtyDuk](https://github.com/naughtyduk/liquidGL/tree/88f681ab7035fd55b04f63edff1841e32c4199e9) в шейдер SkSL. Внутри линзы можно размещать обычные компоненты React Native, включая текст и кнопки.
 
-**Документация для [v0.6.0](https://github.com/qxezecwry/liquidgl-native/tree/v0.6.0)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
+**Документация для [v0.6.1](https://github.com/qxezecwry/liquidgl-native/tree/v0.6.1)** · [Демо App.tsx](example/App.tsx) · [Исходники](src/index.tsx) · [Шейдер](src/shader.ts) · [MIT](LICENSE)
 
 [С чего начать](#с-чего-начать) · [Expo Router](#expo-router) · [Одна сцена на приложение](#одна-сцена-на-приложение) · [Без background и координат](#сцена-без-background-и-координат) · [Готовые компоненты](#готовые-компоненты) · [Размещение сцены](#куда-поставить-сцену) · [Установка](#установка) · [Первый экран](#первый-экран) · [Координаты](#координаты) · [API](#api) · [Обновление фона](#обновление-фона) · [Примеры](#примеры) · [Производительность](#производительность) · [Диагностика](#диагностика) · [Ограничения](#ограничения)
 
@@ -17,7 +17,7 @@
 | Раздельный фон и элементы с flex | [Flex.tsx](example/Flex.tsx) | Включён `mode="layers"`, граница определяется по порядку JSX |
 | Явный фон и координаты | [Manual.tsx](example/Manual.tsx) | Одна линза по центру с переключением матовости |
 
-Для приложения без роутера скопируйте выбранный автономный пример в `App.tsx` тестового проекта. В существующем приложении достаточно один раз обернуть корневой компонент. Если сцена уже есть, переносите только содержимое экрана. [Все примеры из main](https://github.com/qxezecwry/liquidgl-native/tree/main/example) доступны отдельно от архива версии 0.6.0.
+Для приложения без роутера скопируйте выбранный автономный пример в `App.tsx` тестового проекта. В существующем приложении достаточно один раз обернуть корневой компонент. Если сцена уже есть, переносите только содержимое экрана. [Все примеры из main](https://github.com/qxezecwry/liquidgl-native/tree/main/example) доступны отдельно от архива версии 0.6.1.
 
 ### Как выбрать режим
 
@@ -44,7 +44,7 @@
 
 ```sh
 npx expo install @shopify/react-native-skia
-npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.6.0.tar.gz
+npm install https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.6.1.tar.gz
 npx expo start
 ```
 
@@ -77,7 +77,7 @@ export default function RootLayout() {
 Из корня приложения с React Native 0.83.1 и React 19.2.0 выполните
 
 ```sh
-npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.6.0.tar.gz
+npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liquidgl-native/archive/refs/tags/v0.6.1.tar.gz
 ```
 
 - **iOS**. На macOS выполните `cd ios`, затем `pod install` (с Bundler — `bundle exec pod install`). Вернитесь в корень проекта и запустите `npx react-native run-ios`.
@@ -88,14 +88,14 @@ npm install @shopify/react-native-skia@2.4.18 https://github.com/qxezecwry/liqui
 При совместимых зависимостях достаточно одной команды. Для установки через Git используйте
 
 ```sh
-npm install "github:qxezecwry/liquidgl-native#v0.6.0"
+npm install "github:qxezecwry/liquidgl-native#v0.6.1"
 ```
 
 Без Git используйте HTTPS-архив из инструкции для Expo. Для установки текущей ветки вместо тега можно указать `github:qxezecwry/liquidgl-native#main`. Сохраните lock-файл приложения. Чтобы перейти на другую версию, замените тег в команде установки и повторите её. Для удаления модуля выполните `npm uninstall liquidgl-native`.
 
 ## Одна сцена на приложение
 
-В версии 0.6.0 оберните корневой компонент приложения в `LiquidGLScene`. По умолчанию сцена использует `app` независимо от числа детей. Условные элементы, уведомления и соседи навигатора не переключают режим. Внутри можно использовать обычную разметку и стеклянные компоненты на любой глубине. `LiquidOverlay` и координаты не нужны.
+В версии 0.6.1 оберните корневой компонент приложения в `LiquidGLScene`. По умолчанию сцена использует `app` независимо от числа детей. Условные элементы, уведомления и соседи навигатора не переключают режим. Внутри можно использовать обычную разметку и стеклянные компоненты на любой глубине. `LiquidOverlay` и координаты не нужны.
 
 ```tsx
 import React, { useState } from 'react';
@@ -217,11 +217,11 @@ export function ScreenWithToolbar() {
 
 [Демо всех десяти элементов](example/Controls.tsx) · [Код компонентов](src/controls.tsx) · [Код сцены](src/core.tsx)
 
-Скопируйте `example/Controls.tsx` в экран приложения. Демо управляет локальным состоянием интерфейса, без аудиоплеера и внешних изображений. Для текущих проектов с совместимой Skia обновите зависимость командой `npm install "github:qxezecwry/liquidgl-native#v0.6.0"`.
+Скопируйте `example/Controls.tsx` в экран приложения. Демо управляет локальным состоянием интерфейса, без аудиоплеера и внешних изображений. Для текущих проектов с совместимой Skia обновите зависимость командой `npm install "github:qxezecwry/liquidgl-native#v0.6.1"`.
 
 ### Куда поставить сцену
 
-- **Кнопки поверх фотографии.** Поместите `LiquidGLScene` в контейнер фотографии. Передайте `Image` в `background`, кнопки — внутрь сцены. После загрузки обновите снимок через `refresh()`.
+- **Кнопки поверх фотографии.** Поместите `LiquidGLScene` в контейнер фотографии. Передайте `Image` в `background`, кнопки — внутрь сцены. После загрузки сцена сама обновит снимок.
 - **Закреплённая панель над списком.** Поместите сцену в корень экрана внутри области с безопасными отступами. Передайте список в `background`, а `LiquidTabBar` — соседним дочерним элементом сцены. Задайте списку нижний отступ под панель. При прокрутке обновляйте снимок. Пример ниже.
 - **Стекло прокручивается вместе с карточкой.** Вложите сцену в `ScrollView` и задайте высоту. Если содержимое сцены остаётся на месте относительно линзы, при прокрутке внешнего контейнера переснимать фон не нужно.
 - **Несколько элементов на одном фоне.** Все линзы читают один снимок. Вложенная линза не преломляет содержимое другой линзы.
@@ -440,7 +440,8 @@ import type { LiquidGLHandle, LiquidGLSceneProps, LiquidGLProps } from 'liquidgl
 | Статичный фон или изменение размера сцены | Автоматически после разметки |
 | Перемещение линзы или настройка оптики | Меняйте свойства линзы. Новый снимок не требуется |
 | Смена темы, данных или цвета фона | Передайте меняющийся `refreshKey`, например номер ревизии |
-| Загрузка изображения или завершение анимации | Вызовите `scene.current?.refresh()` после появления содержимого |
+| Загрузка `Image` или `ImageBackground` в явном фоне | Сцена автоматически запрашивает снимок после `onLoad` |
+| Завершение анимации | Вызовите `scene.current?.refresh()` после появления содержимого |
 | Прокрутка | Обновляйте по окончании жеста и инерции либо временно включайте таймер |
 | Постоянное движение | Попробуйте `refreshIntervalMs={100}` и измерьте нагрузку на устройстве |
 
@@ -450,25 +451,21 @@ import type { LiquidGLHandle, LiquidGLSceneProps, LiquidGLProps } from 'liquidgl
 
 ### Изображение по URL
 
-Передайте в `PhotoCard` адрес изображения как `uri`. Смена адреса обновляет сцену, а `onLoad` запрашивает ещё один снимок после загрузки. Ошибки загрузки изображения и захвата фона обрабатываются отдельно.
+Передайте в `PhotoCard` адрес изображения как `uri`. После каждой успешной загрузки, включая смену источника, сцена сама запрашивает снимок. Это работает для стандартных `Image` и `ImageBackground` из React Native в `background` и в фоновом слое `mode="layers"`, в том числе внутри `View` и фрагментов. Ваш обработчик `onLoad` сохраняется. В режиме `app` без явного фона и для картинок, которые создаются внутри собственного компонента, используйте `refresh()` или `refreshKey`. Ошибки загрузки изображения и захвата фона обрабатываются отдельно.
 
 ```tsx
-import React, { useRef } from 'react';
+import React from 'react';
 import { Image, Text } from 'react-native';
-import { LiquidGL, LiquidGLScene, type LiquidGLHandle } from 'liquidgl-native';
+import { LiquidGL, LiquidGLScene } from 'liquidgl-native';
 
 export function PhotoCard({ uri }: { uri: string }) {
-  const scene = useRef<LiquidGLHandle>(null);
   return (
     <LiquidGLScene
-      ref={scene}
       style={{ width: 300, height: 220 }}
-      refreshKey={uri}
       onCaptureError={error => console.warn('Снимок фона', error)}
       background={
         <Image source={{ uri }} resizeMode="cover"
           style={{ flex: 1, backgroundColor: '#223355' }}
-          onLoad={() => scene.current?.refresh()}
           onError={e => console.warn('Фото', e.nativeEvent.error)} />
       }>
       <LiquidGL x={16} y={140} width={268} height={64}
@@ -541,7 +538,7 @@ export const presets = {
 | `content` | Дочерние компоненты линзы |
 | `engine`, `resolution` | Рендер через Skia, переключателей движка и разрешения нет |
 | `tilt`, `draggable` | Приложение обрабатывает жесты и передаёт `tiltX`, `tiltY`, `x`, `y` |
-| `interaction` и деформация поверхности | В версии 0.6.0 отсутствуют |
+| `interaction` и деформация поверхности | В версии 0.6.1 отсутствуют |
 
 ## Производительность
 
