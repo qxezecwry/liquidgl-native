@@ -1,3 +1,4 @@
+import { useEntrance, type LiquidAnimation } from './animation';
 import React, { createContext, forwardRef, memo, useLayoutEffect, useContext, useEffect,
   useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Animated, Image, ImageBackground, StyleSheet, View, type ImageProps, type ViewProps } from 'react-native';
@@ -125,6 +126,7 @@ export interface LiquidGLProps extends Pick<ViewProps, 'children' | 'pointerEven
   tiltY?: number;
   shadow?: boolean;
   specular?: boolean;
+  animation?: LiquidAnimation;
   reveal?: 'fade' | 'none';
 }
 
@@ -158,8 +160,9 @@ const Glass = memo(function Glass({ frame, x, y, width, height, radius,
   </Canvas>;
 });
 
-export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEvents = 'box-none',
+export function LiquidGL({ children, animation, shadow = true, reveal = 'fade', pointerEvents = 'box-none',
   testID, style, onLayout, x, y, width, height, ...lens }: LiquidGLProps) {
+  const entrance = useEntrance(animation);
   const scene = useContext(Background);
   const register = scene?.register;
   useLayoutEffect(() => register?.(), [register]);
@@ -214,19 +217,25 @@ export function LiquidGL({ children, shadow = true, reveal = 'fade', pointerEven
   return <View testID={testID} pointerEvents={pointerEvents}
     onLayout={event => { measure(); onLayout?.(event); }}
     style={[{ width, height, borderRadius: radius,
-      boxShadow: shadow ? '0px 5px 16px rgba(0,0,0,0.15)' : undefined },
+      boxShadow: shadow && !entrance ? '0px 5px 16px rgba(0,0,0,0.15)' : undefined },
       absolute && { position: 'absolute', left: x ?? 0, top: y ?? 0 }, style, scene?.masked && { opacity: 0 }]}>
     <View ref={content} collapsable={false} onLayout={measure} pointerEvents="box-none"
-      style={[styles.content, { borderRadius: radius }]}>
-      {ready && frame && box ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
-        <Glass {...lens} {...box} radius={radius} frame={frame} />
-      </Animated.View> : <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fallback]} />}
-      {children}
+      style={styles.flex}>
+      <Animated.View pointerEvents="box-none" style={[styles.flex, entrance,
+        entrance && shadow && { borderRadius: radius, boxShadow: '0px 5px 16px rgba(0,0,0,0.15)' }]}>
+        <View pointerEvents="box-none" style={[styles.content, { borderRadius: radius }]}>
+          {ready && frame && box ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
+            <Glass {...lens} {...box} radius={radius} frame={frame} />
+          </Animated.View> : <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fallback]} />}
+          {children}
+        </View>
+      </Animated.View>
     </View>
   </View>;
 }
 
 const styles = StyleSheet.create({
+  flex: { flexGrow: 1, flexShrink: 1 },
   content: { flexGrow: 1, flexShrink: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   fallback: { backgroundColor: 'rgba(255,255,255,0.22)' },
 });

@@ -34,7 +34,7 @@ export default function Controls() {
                 marginVertical: 14, marginLeft: -48, transform: [{ rotate: '-22deg' }] }} />)}
           </View>
         }>
-        <LiquidInput properties={glass} x={12} y={16} width={236}
+        <LiquidInput properties={{ ...glass, animation: 'slideUp' }} x={12} y={16} width={236}
           value={title} onChangeText={setTitle} placeholder="Название микса"
           accessibilityLabel="Название микса" />
         <LiquidIconButton properties={glass} x={260} y={16} size={52}
@@ -45,7 +45,7 @@ export default function Controls() {
             {title || 'Ночной эфир'}
           </Text>
         </LiquidCard>
-        <LiquidButton properties={glass} x={12} y={206} width={208}
+        <LiquidButton properties={{ ...glass, animation: { preset: 'liquid', duration: 450, delay: 120 } }} x={12} y={206} width={208}
           title={playing ? 'Пауза' : 'Играть'} onPress={() => play(v => !v)} />
         <LiquidSwitch properties={glass} x={236} y={210} value={enabled} onValueChange={toggle}
           accessibilityLabel="Включить звук" />
